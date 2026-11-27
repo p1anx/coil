@@ -137,6 +137,68 @@ int PWM_SetVoltage(PWM_t* pwm, float voltage) {
     __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, (uint32_t)compare);
     return 0;
 }
+
+/**
+ * @brief 启动 A/B 两相半桥（CH1/CH1N + CH2/CH2N），用于 A-B 全桥驱动线圈
+ *
+ * 与 PWM_Single_Example 相同的定时器设置，但额外启动 B 相；
+ * 两相都先给 50% 占空比，保证上电瞬间线圈两端压差为 0。
+ */
+int PWM_Single_AB_Example(PWM_t* pwm) {
+    pwm->htim = &htim1;
+    pwm->resolution = 4096;
+    pwm->frequency = 500 * 20;   // 10 kHz
+    pwm->pwm_type = _6PWM;
+    PWM_Single_Init(pwm);
+
+    // PWM_Single_Init 只启动了 A 相，这里补启动 B 相
+    HAL_TIM_PWM_Start(pwm->htim, TIM_CHANNEL_2);
+    HAL_TIMEx_PWMN_Start(pwm->htim, TIM_CHANNEL_2);
+
+    // 两相先各给 50%：线圈两端压差为 0
+    int arr = pwm->htim->Instance->ARR;
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, (uint32_t)(arr / 2));
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)(arr / 2));
+    return 0;
+}
+
+/**
+ * @brief 输出跨 A-B 的带符号电压（开环）
+ *
+ * 以 50% 为中心做差动：
+ *   dutyA = 0.5 + V / (2·Vbus)
+ *   dutyB = 0.5 - V / (2·Vbus)
+ * 正电压 → A 相占空比 > B 相 → A 高 B 低 → 正方向电流；
+ * 负电压 → B 相占空比 > A 相 → 反向电流。
+ *
+ * 电压限幅在 [-PWM_VOLTAGE_LIMIT, +PWM_VOLTAGE_LIMIT]，
+ * 占空比范围约 [0.4, 0.6]，远离 0/1，避免过零死区和饱和。
+ *
+ * 注意：这里沿用 PWM_SetVoltage 的方向约定（CCR 越大，上管导通越久，
+ * 相电压越高），不要套用 FOCDriver_setPwm 的 (1-dc)*ARR 反向约定。
+ */
+int PWM_SetVoltageAB(PWM_t* pwm, float voltage) {
+    float source_voltage = PWM_SOURCE_VOLTAGE;
+
+    voltage = _constrain(voltage, -PWM_VOLTAGE_LIMIT, PWM_VOLTAGE_LIMIT);
+
+    // 半幅占空比偏移，范围 [-0.1, 0.1]
+    float k = voltage / (2.0f * source_voltage);
+    float duty_a = _constrain(0.5f + k, 0.0f, 1.0f);
+    float duty_b = _constrain(0.5f - k, 0.0f, 1.0f);
+
+    int arr = pwm->htim->Instance->ARR;
+    int ccr_a = (int)(duty_a * (float)(arr + 1));
+    int ccr_b = (int)(duty_b * (float)(arr + 1));
+    if (ccr_a > arr) ccr_a = arr;
+    if (ccr_a < 0)   ccr_a = 0;
+    if (ccr_b > arr) ccr_b = arr;
+    if (ccr_b < 0)   ccr_b = 0;
+
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, (uint32_t)ccr_a);
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)ccr_b);
+    return 0;
+}
 int PWM6_StartInit(PWM_t* pwm) {
     printf("[INFO] PWM TYPE is 6PWM\n");
     if (HAL_TIM_PWM_Start(pwm->htim, TIM_CHANNEL_1) != HAL_OK)

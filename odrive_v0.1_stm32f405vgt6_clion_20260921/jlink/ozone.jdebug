@@ -22,12 +22,12 @@ void OnProjectLoad (void) {
   //
   // Dialog-generated settings
   //
-  Project.AddPathSubstitute ("/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/jlink", "$(ProjectDir)");
-  Project.AddPathSubstitute ("/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/jlink", "$(ProjectDir)");
   Project.SetDevice ("STM32F405VG");
   Project.SetHostIF ("USB", "");
   Project.SetTargetIF ("SWD");
-  Project.SetTIFSpeed ("4 MHz");
+  Project.SetTIFSpeed ("1 MHz");
+  Project.AddPathSubstitute ("/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/jlink", "$(ProjectDir)");
+  Project.AddPathSubstitute ("/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/jlink", "$(ProjectDir)");
   Project.AddSvdFile ("$(InstallDir)/Config/CPU/Cortex-M4F.svd");
   //
   // User settings

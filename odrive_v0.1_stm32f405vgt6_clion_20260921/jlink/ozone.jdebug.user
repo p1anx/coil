@@ -5,25 +5,26 @@ GraphedExpression="(pid_coil).output", Color=#35792b, Show=0
 GraphedExpression="(CurrentSense).i_b", Color=#769dda, Show=0
 GraphedExpression="(CurrentSense).v_a", Color=#b14f0d, Show=0
 GraphedExpression="I_ref", Color=#b3c38e, Show=0
-OpenDocument="main.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/Core/Src/main.c", Line=46
+OpenDocument="stm32f4xx_hal.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c", Line=316
+OpenDocument="main.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/Core/Src/main.c", Line=63
 OpenDocument="currentSense.h", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/BSP_V1/CurrentSense/currentSense.h", Line=0
 OpenDocument="pid.h", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/BSP_V1/PID/pid.h", Line=0
-OpenDocument="debug_main.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/BSP_V1/Debug/debug_main.c", Line=246
-OpenDocument="stm32f4xx_hal.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c", Line=308
+OpenDocument="adc_sampling.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/BSP_V1/STM32/adc/adc_sampling.c", Line=28
+OpenDocument="debug_main.c", FilePath="/home/xwj/3-data/0-code/0-github/coil/odrive_v0.1_stm32f405vgt6_clion_20260921/BSP_V1/Debug/debug_main.c", Line=563
 OpenDocument="Ozone_Data_Sampling_261105.csv", FilePath="/home/xwj/3-data/0-code/0-github/coil/waveform_20261105/Ozone_Data_Sampling_261105.csv", Line=0
 OpenToolbar="Debug", Floating=0, x=0, y=0
-OpenWindow="Registers 1", DockArea=RIGHT, x=0, y=0, w=334, h=219, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, FilteredItems=[], RefreshRate=1
-OpenWindow="Global Data", DockArea=RIGHT, x=0, y=1, w=334, h=404, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
-OpenWindow="Watched Data 1", DockArea=LEFT, x=0, y=0, w=280, h=868, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
-OpenWindow="Data Sampling", DockArea=BOTTOM, x=1, y=0, w=306, h=532, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, VisibleTab=0, UniformSampleSpacing=0
-OpenWindow="Timeline", DockArea=BOTTOM, x=0, y=0, w=768, h=532, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=1, DataPaneShown=1, PowerPaneShown=0, CodePaneShown=0, PinCursor="Cursor Movable", TimePerDiv="1 s", TimeStampFormat="Time", DataGraphDrawAsPoints=0, DataGraphLegendShown=1, DataGraphUniformSampleSpacing=0, DataGraphLegendPosition="541;0", DataGraphShowNamesAtCursor=0, PowerGraphDrawAsPoints=0, PowerGraphLegendShown=0, PowerGraphAvgFilterTime=Off, PowerGraphAvgFilterLen=Off, PowerGraphUniformSampleSpacing=0, PowerGraphLegendPosition="351;0", CodeGraphLegendShown=0, CodeGraphLegendPosition="368;0"
-OpenWindow="Console", DockArea=RIGHT, x=0, y=2, w=334, h=233, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Registers 1", DockArea=RIGHT, x=0, y=0, w=334, h=120, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, FilteredItems=[], RefreshRate=1
+OpenWindow="Global Data", DockArea=RIGHT, x=0, y=1, w=334, h=214, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Watched Data 1", DockArea=LEFT, x=0, y=0, w=280, h=473, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Data Sampling", DockArea=BOTTOM, x=1, y=0, w=306, h=701, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, VisibleTab=0, UniformSampleSpacing=0
+OpenWindow="Timeline", DockArea=BOTTOM, x=0, y=0, w=768, h=701, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=1, DataPaneShown=1, PowerPaneShown=0, CodePaneShown=0, PinCursor="Cursor Movable", TimePerDiv="10 s", TimeStampFormat="Time", DataGraphDrawAsPoints=0, DataGraphLegendShown=1, DataGraphUniformSampleSpacing=0, DataGraphLegendPosition="526;0", DataGraphShowNamesAtCursor=0, PowerGraphDrawAsPoints=0, PowerGraphLegendShown=0, PowerGraphAvgFilterTime=Off, PowerGraphAvgFilterLen=Off, PowerGraphUniformSampleSpacing=0, PowerGraphLegendPosition="583;0", CodeGraphLegendShown=0, CodeGraphLegendPosition="558;0"
+OpenWindow="Console", DockArea=RIGHT, x=0, y=2, w=334, h=127, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
 SmartViewPlugin="", Page="", Toolbar="Hidden", Window="SmartView 1"
 TableHeader="Global Data", SortCol="Name", SortOrder="ASCENDING", VisibleCols=["Name";"Value";"Location";"Size";"Type";"Scope"], ColWidths=[271;100;116;100;100;100]
 TableHeader="Data Sampling Table", SortCol="None", SortOrder="ASCENDING", VisibleCols=["Index";"Time";" (CurrentSense).i_a";" (pid_coil).output";" (CurrentSense).i_b";" (CurrentSense).v_a";" I_ref"], ColWidths=[100;100;100;100;100;100;100]
-TableHeader="Data Sampling Setup", SortCol="Expression", SortOrder="DESCENDING", VisibleCols=["Expression";"Type";"Value";"Min";"Max";"Average";"# Changes";"Min. Change";"Max. Change"], ColWidths=[148;100;112;112;112;112;100;105;100]
+TableHeader="Data Sampling Setup", SortCol="Expression", SortOrder="DESCENDING", VisibleCols=["Expression";"Type";"Value";"Min";"Max";"Average";"# Changes";"Min. Change";"Max. Change"], ColWidths=[148;100;112;112;112;112;100;119;112]
 TableHeader="Power Sampling", SortCol="None", SortOrder="ASCENDING", VisibleCols=["Index";"Time";"Ch 0"], ColWidths=[100;100;100]
-TableHeader="Registers 1", SortCol="Name", SortOrder="ASCENDING", VisibleCols=["Name";"Value";"Description"], ColWidths=[106;196;105]
+TableHeader="Registers 1", SortCol="Name", SortOrder="ASCENDING", VisibleCols=["Name";"Value";"Description"], ColWidths=[106;196;259]
 TableHeader="Watched Data 1", SortCol="Expression", SortOrder="ASCENDING", VisibleCols=["Expression";"Value";"Location";"Refresh"], ColWidths=[317;362;140;100]
 TableHeader="RegisterSelectionDialog", SortCol="None", SortOrder="ASCENDING", VisibleCols=[], ColWidths=[]
 TableHeader="TargetExceptionDialog", SortCol="Name", SortOrder="ASCENDING", VisibleCols=["Name";"Value";"Address";"Description"], ColWidths=[200;100;100;1152]

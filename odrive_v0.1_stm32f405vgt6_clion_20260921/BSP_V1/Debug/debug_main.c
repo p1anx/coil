@@ -230,7 +230,7 @@ void current_pid(PIDController_t *pid, PWM_t *pwm, float ref_I) {
     if (U_coil < 0) {
       U_coil  = - U_coil;
     }
-    PWM_SetVoltage(pwm, U_coil);
+    PWM_SetVoltageAB(pwm, U_coil);
 
 
   }
@@ -250,16 +250,16 @@ void debug_coil_pid(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
   PID_init(&pid_coil);
-  //PWM_SetVoltage(&pwm, 1.f);
-  //PWM_SetVoltage(&pwm, 0.5f);
+  //PWM_SetVoltageAB(&pwm, 1.f);
+  //PWM_SetVoltageAB(&pwm, 0.5f);
   //HAL_Delay(5000);
-  //PWM_SetVoltage(&pwm, 1.0f);
+  //PWM_SetVoltageAB(&pwm, 1.0f);
   int flag_v = 0;
   int counter = 0;
   int flag_switch = 0;
@@ -306,7 +306,7 @@ static void QAM_AmplitudeCycle(PWM_t *pwm, const float *levels, int count, uint3
 
   if (now - last_tick >= period_ms) {
     last_tick = now;
-    PWM_SetVoltage(pwm, levels[index]);
+    PWM_SetVoltageAB(pwm, levels[index]);
     index++;
     if (index >= count) {
       index = 0;
@@ -318,17 +318,47 @@ void debug_coil(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
 
   // QAM 幅度序列：低 -> 高，每个幅度保持 4000ms
-  const float qam_levels[] = {0.0f, 1.f, 2.f};
+  const float qam_levels[] = {0.0f, 1.f};
 
   while (1) {
     QAM_AmplitudeCycle(&pwm, qam_levels,
-                       (int)(sizeof(qam_levels) / sizeof(qam_levels[0])), 4000);
+                       (int)(sizeof(qam_levels) / sizeof(qam_levels[0])), 1000);
+  }
+}
+
+/**
+ * @brief 演示：A/B 两相全桥，带符号电压驱动线圈（开环）
+ *
+ * 正电压 = A 相占空比 > B 相 → A 高 B 低 → 正方向电流；
+ * 负电压反之。电压范围 ±PWM_VOLTAGE_LIMIT（当前 ±2V）。
+ */
+void debug_coil_ab(void) {
+  PWM_t pwm;
+
+  drv8301_example1();            // DRV8301，增益 40
+  PWM_Single_AB_Example(&pwm);   // 启动 A/B 两相（CH1/CH1N + CH2/CH2N）
+
+  setCurrentSense(&CurrentSense_ODrive_coil);
+  CurrentSense_Init(&CurrentSense);
+
+  while (1) {
+    //PWM_SetVoltageAB(&pwm, 0.0f);   // A 高 B 低：正电流
+    //HAL_Delay(1000);
+
+    //PWM_SetVoltageAB(&pwm, 0.0f);    // 归零，观察电流衰减
+    //HAL_Delay(200);
+
+    PWM_SetVoltageAB(&pwm, -0.15f);   // B 高 A 低：负电流
+    HAL_Delay(1000);
+
+    //PWM_SetVoltageAB(&pwm, 0.0f);
+    //HAL_Delay(200);
   }
 }
 
@@ -403,7 +433,7 @@ static void QAM_AmplitudeProfile(PWM_t *pwm, const QAM_Step_t *steps, int count,
   // 只在跨过时间点时才写 PWM，避免每毫秒重复设置
   if (index != state->index) {
     state->index = index;
-    PWM_SetVoltage(pwm, steps[index].amplitude);
+    PWM_SetVoltageAB(pwm, steps[index].amplitude);
   }
 }
 
@@ -456,7 +486,7 @@ static void QAM_AmplitudeGatedProfile(PWM_t *pwm, const QAM_Step_t *steps, int c
   // 跨过时间点或新周期开始时才写 PWM
   if (index != state->index) {
     state->index = index;
-    PWM_SetVoltage(pwm, index < 0 ? 0.0f : steps[index].amplitude);
+    PWM_SetVoltageAB(pwm, index < 0 ? 0.0f : steps[index].amplitude);
   }
 }
 
@@ -467,7 +497,7 @@ void debug_coil_gated(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -506,6 +536,12 @@ typedef struct {
   int initialized;
 } QAM_SequenceState_t;
 
+// 偏置电压（V）：抵消线圈+磁棒在 0V 时的剩磁。
+// 加到 16-QAM 序列引擎输出的每个电压上（gap 的 0 和各档幅度都加）。
+// 正值 = 正向线圈电流；标定：命令 0V 时扫这个值，使接收端 gap 段 1Hz 幅度最小，再填回来。
+// 0 = 不加偏置。
+#define QAM16_BIAS_VOLTAGE  -0.16f
+
 /**
  * @brief 多个周期依次循环，每个周期起点幅度为 0，周期内按各自的时间点表切换
  *
@@ -539,7 +575,7 @@ static void QAM_AmplitudeSequence(PWM_t *pwm, const QAM_PeriodPattern_t *pattern
     state->phase_ms = 0;
     state->pattern_index = 0;
     state->step_index = -2;   // 哨兵：保证首次调用写一次 PWM
-    PWM_SetVoltage(pwm, 0.0f); // 周期起点强制 0
+    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE); // 周期起点强制 0（加偏置）
   }
 
   state->phase_ms += now - state->last_tick;
@@ -554,13 +590,13 @@ static void QAM_AmplitudeSequence(PWM_t *pwm, const QAM_PeriodPattern_t *pattern
       state->pattern_index = 0;
     }
     state->step_index = -1;
-    PWM_SetVoltage(pwm, 0.0f);   // 新周期起点：幅度归 0
+    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);   // 新周期起点：幅度归 0（加偏置）
     duration = patterns[state->pattern_index].period_ms;
   }
 
   // 防御：周期长度非法（0）时保持 0 输出，避免死循环
   if (duration == 0) {
-    PWM_SetVoltage(pwm, 0.0f);
+    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);
     return;
   }
 
@@ -578,7 +614,7 @@ static void QAM_AmplitudeSequence(PWM_t *pwm, const QAM_PeriodPattern_t *pattern
 
   if (index != state->step_index) {
     state->step_index = index;
-    PWM_SetVoltage(pwm, index < 0 ? 0.0f : pattern->steps[index].amplitude);
+    PWM_SetVoltageAB(pwm, (index < 0 ? 0.0f : pattern->steps[index].amplitude) + QAM16_BIAS_VOLTAGE);
   }
 }
 
@@ -633,7 +669,7 @@ static void QAM_AmplitudeSequenceHold(PWM_t *pwm, const QAM_PeriodPattern_t *pat
     state->pattern_index = 0;
     state->sub_period = 0;
     state->step_index = -2;   // 哨兵：保证首次调用写一次 PWM
-    PWM_SetVoltage(pwm, 0.0f); // pattern 起点强制 0
+    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE); // pattern 起点强制 0（加偏置）
   }
 
   state->phase_ms += now - state->last_tick;
@@ -656,14 +692,14 @@ static void QAM_AmplitudeSequenceHold(PWM_t *pwm, const QAM_PeriodPattern_t *pat
         state->pattern_index = 0;
       }
       state->step_index = -1;
-      PWM_SetVoltage(pwm, 0.0f);
+      PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);
     }
     duration = patterns[state->pattern_index].period_ms;
   }
 
   // 防御：周期长度非法（0）时保持 0 输出，避免死循环
   if (duration == 0) {
-    PWM_SetVoltage(pwm, 0.0f);
+    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);
     return;
   }
 
@@ -686,7 +722,141 @@ static void QAM_AmplitudeSequenceHold(PWM_t *pwm, const QAM_PeriodPattern_t *pat
 
   if (index != state->step_index) {
     state->step_index = index;
-    PWM_SetVoltage(pwm, index < 0 ? 0.0f : pattern->steps[index].amplitude);
+    PWM_SetVoltageAB(pwm, (index < 0 ? 0.0f : pattern->steps[index].amplitude) + QAM16_BIAS_VOLTAGE);
+  }
+}
+
+/**
+ * @brief QAM_AmplitudeSequenceContinue 的运行状态
+ */
+typedef struct {
+  uint32_t last_tick;
+  uint32_t phase_ms;         // 当前周期内已走过的时间
+  int pattern_index;         // 当前处于第几个 pattern
+  int sub_period;            // pattern 内第几个周期：0 = 发送周期，>=1 = 保持阶段
+  int step_index;            // 当前生效的目标点，-1 = 尚未到本周期任何时间点
+  int initialized;
+} QAM_ContinueState_t;
+
+/**
+ * @brief 返回某个 pattern 在周期结束时的幅度（t_ratio 最大的那一步）
+ *
+ * 用于给 Continue 引擎设置初始幅度：第一个 pattern 开始前，
+ * 先输出最后一个 pattern 结束时的幅度，保证循环首尾连续。
+ */
+static float QAM_PatternLastAmplitude(const QAM_PeriodPattern_t *pattern) {
+  if (pattern == NULL || pattern->count <= 0) {
+    return 0.0f;
+  }
+  int best = 0;
+  uint32_t best_t = 0;
+  for (int i = 0; i < pattern->count; i++) {
+    uint32_t t = (uint32_t)(pattern->steps[i].t_ratio * (float)pattern->period_ms);
+    if (t >= best_t) {
+      best_t = t;
+      best = i;
+    }
+  }
+  return pattern->steps[best].amplitude;
+}
+
+/**
+ * @brief 与 QAM_AmplitudeSequenceHold 类似，但周期起点不再输出 0：
+ *        在到达本周期目标时间点之前，保持上一个符号的幅度；
+ *        到达目标时间点后再切换到目标幅度。
+ *
+ * 单个符号（pattern 周期 1000ms，t_ratio = 0.2，hold_periods = 1）：
+ *   0~200ms     上一符号幅度    （没有 gap，不切到 0）
+ *   200~1000ms  目标幅度
+ *   1000~2000ms 目标幅度        （保持一个完整周期）
+ *   2000ms      进入下一符号，继续保持目标幅度直到下一符号的目标时间点
+ *
+ * 第一个 pattern 的初始幅度取最后一个 pattern 结束时的幅度，保证循环连续。
+ *
+ * @param pwm             PWM 句柄
+ * @param patterns        周期表
+ * @param pattern_count   周期个数
+ * @param hold_periods    每个 pattern 结束后额外保持的周期数（0 = 不保持）
+ * @param state           运行状态，首次使用前清零即可
+ */
+static void QAM_AmplitudeSequenceContinue(PWM_t *pwm,
+                                          const QAM_PeriodPattern_t *patterns,
+                                          int pattern_count, int hold_periods,
+                                          QAM_ContinueState_t *state) {
+  if (patterns == NULL || pattern_count <= 0) {
+    return;
+  }
+  if (hold_periods < 0) {
+    hold_periods = 0;
+  }
+
+  uint32_t now = HAL_GetTick();
+
+  if (!state->initialized) {
+    state->initialized = 1;
+    state->last_tick = now;
+    state->phase_ms = 0;
+    state->pattern_index = 0;
+    state->sub_period = 0;
+    state->step_index = -1;
+    // 初始幅度 = 最后一个 pattern 结束时的幅度，使首尾连续
+    float v0 = QAM_PatternLastAmplitude(&patterns[pattern_count - 1]);
+    PWM_SetVoltageAB(pwm, v0 + QAM16_BIAS_VOLTAGE);
+  }
+
+  state->phase_ms += now - state->last_tick;
+  state->last_tick = now;
+
+  // 跨周期：只推进周期 / pattern，不写 PWM（保持上一周期结束时的幅度）
+  uint32_t duration = patterns[state->pattern_index].period_ms;
+  while (duration > 0 && state->phase_ms >= duration) {
+    state->phase_ms -= duration;
+
+    if (state->sub_period < hold_periods) {
+      // 进入保持阶段：幅度维持不变
+      state->sub_period++;
+    }
+    else {
+      // 保持结束，进入下一个 pattern
+      state->sub_period = 0;
+      state->pattern_index++;
+      if (state->pattern_index >= pattern_count) {
+        state->pattern_index = 0;
+      }
+    }
+    state->step_index = -1;   // 新周期：等待目标时间点，期间保持上一幅度
+    duration = patterns[state->pattern_index].period_ms;
+  }
+
+  // 防御：周期长度非法（0）时不做任何事，维持当前幅度
+  if (duration == 0) {
+    return;
+  }
+
+  // 保持阶段：不按时间点表切换，维持发送周期结束时的幅度
+  if (state->sub_period > 0) {
+    return;
+  }
+
+  // 发送周期：找出已到达的最晚目标时间点
+  const QAM_PeriodPattern_t *pattern = &patterns[state->pattern_index];
+  int index = -1;
+  uint32_t best_t = 0;
+  for (int i = 0; i < pattern->count; i++) {
+    uint32_t t = (uint32_t)(pattern->steps[i].t_ratio * (float)duration);
+    if (t <= state->phase_ms && t >= best_t) {
+      best_t = t;
+      index = i;
+    }
+  }
+
+  if (index != state->step_index) {
+    state->step_index = index;
+    if (index >= 0) {
+      // 到达目标时间点：切换到目标幅度
+      PWM_SetVoltageAB(pwm, pattern->steps[index].amplitude + QAM16_BIAS_VOLTAGE);
+    }
+    // index == -1：还没到本周期任何时间点，保持上一符号幅度，不写 PWM
   }
 }
 
@@ -700,7 +870,7 @@ void debug_coil_sequence_hold(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -734,7 +904,7 @@ void debug_coil_sequence(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -758,13 +928,12 @@ void debug_coil_sequence(void) {
   }
 }
 // ---------------------------------------------------------------------------
-// 16QAM：每个符号 = 一个相位（弧度）+ 一个幅度
-//   相位：12 个，一个完整相位周期 2π 对应一个时间周期
-//   幅度：3 档 {0.5, 1.0, 1.5} V
-//   符号：16 个，表见 qam16_constellation，可按需修改
+// 标准方形 16-QAM（极坐标形式）
+//   相位：12 个（非均匀），2π 对应一个时间周期
+//   幅度：3 档，比例 1 : √5 : 3（对应半径 √2 : √10 : √18）
+//   符号：16 个，4 个对角方向 × 内/外圈 + 8 个中圈方向
+//   幅度宏见下方 QAM16_AMP_*，改 QAM16_AMP_BASE 即可整体缩放
 // ---------------------------------------------------------------------------
-#define QAM16_PHASE_COUNT   12
-#define QAM16_AMPLITUDE_CNT 3
 #define QAM16_SYMBOL_COUNT  16
 //#define QAM16_FREQUENCY     1  //1Hz (1000ms), 2Hz(500ms)
 #define QAM16_PERIOD_MS     1000
@@ -779,22 +948,81 @@ typedef struct {
 } QAM16_Symbol_t;
 
 /**
- * @brief 相位序号 -> 弧度，k 个相位点均分 2π
+ * @brief 标准方形 16-QAM 的极坐标参数
+ *
+ * I/Q ∈ {±1, ±3} 的 16 个点，转成极坐标后：
+ *   半径 3 档：√2（内圈 4 点）、√10（中圈 8 点）、√18（外圈 4 点）
+ *   相位 12 个（非均匀）：4 个对角方向 + 8 个 atan 方向
  */
-#define QAM16_PHASE(k)  ((float)(k) * QAM16_TWO_PI / (float)QAM16_PHASE_COUNT)
+#define QAM16_PI            3.14159265359f
+#define QAM16_ATAN13        0.32175055440f   // atan(1/3) ≈ 18.43°
+#define QAM16_ATAN3         1.24904577240f   // atan(3)   ≈ 71.57°
+
+// 三档幅度（V）。标准 16-QAM 的半径比必须是 1 : √5 : 3。
+// 只改 QAM16_AMP_BASE 就能按比例整体缩放；
+// 若要单独调某一档，把对应的宏改成固定数值（如 1.0f）即可。
+#define QAM16_AMP_BASE      0.5f
+#define QAM16_AMP_INNER     (QAM16_AMP_BASE * 1.0f)          // 内圈 r=√2
+#define QAM16_AMP_MID       (QAM16_AMP_BASE * 2.2360679f)    // 中圈 r=√10 = √5·√2
+#define QAM16_AMP_OUTER     (QAM16_AMP_BASE * 3.0f)          // 外圈 r=√18 = 3·√2
 
 /**
  * @brief 16 个符号的星座表，每项 = {相位(弧度), 幅度(V)}
  *
- * 默认排布：12 个相位轮流、3 个幅度轮流。直接改这个表即可换星座。
+ * 标准方形 16-QAM：
+ *   4 个对角方向（45°/135°/225°/315°）各有内圈 + 外圈 2 个符号；
+ *   8 个非对角方向只对应中圈。
+ * 4×2 + 8×1 = 16 个符号。
  */
 static const QAM16_Symbol_t qam16_constellation[QAM16_SYMBOL_COUNT] = {
-    {QAM16_PHASE(0),  0.5f}, {QAM16_PHASE(1),  1.0f}, {QAM16_PHASE(2),  1.5f},
-    {QAM16_PHASE(3),  0.5f}, {QAM16_PHASE(4),  1.0f}, {QAM16_PHASE(5),  1.5f},
-    {QAM16_PHASE(6),  0.5f}, {QAM16_PHASE(7),  1.0f}, {QAM16_PHASE(8),  1.5f},
-    {QAM16_PHASE(9),  0.5f}, {QAM16_PHASE(10), 1.0f}, {QAM16_PHASE(11), 1.5f},
-    {QAM16_PHASE(1),  0.5f}, {QAM16_PHASE(4),  1.5f}, {QAM16_PHASE(7),  0.5f},
-    {QAM16_PHASE(10), 1.5f},
+    // 对角方向：内圈 + 外圈
+    {0.125f * QAM16_TWO_PI, QAM16_AMP_INNER}, {0.125f * QAM16_TWO_PI, QAM16_AMP_OUTER},  // 45°
+    {0.375f * QAM16_TWO_PI, QAM16_AMP_INNER}, {0.375f * QAM16_TWO_PI, QAM16_AMP_OUTER},  // 135°
+    {0.625f * QAM16_TWO_PI, QAM16_AMP_INNER}, {0.625f * QAM16_TWO_PI, QAM16_AMP_OUTER},  // 225°
+    {0.875f * QAM16_TWO_PI, QAM16_AMP_INNER}, {0.875f * QAM16_TWO_PI, QAM16_AMP_OUTER},  // 315°
+
+    // 中圈 r=√10：8 个非对角角度
+    {QAM16_ATAN13,              QAM16_AMP_MID},   //  18.43°
+    {QAM16_ATAN3,               QAM16_AMP_MID},   //  71.57°
+    {QAM16_PI - QAM16_ATAN3,    QAM16_AMP_MID},   // 108.43°
+    {QAM16_PI - QAM16_ATAN13,   QAM16_AMP_MID},   // 161.57°
+    {QAM16_PI + QAM16_ATAN13,   QAM16_AMP_MID},   // 198.43°
+    {QAM16_PI + QAM16_ATAN3,    QAM16_AMP_MID},   // 251.57°
+    {QAM16_TWO_PI - QAM16_ATAN3,   QAM16_AMP_MID},   // 288.43°
+    {QAM16_TWO_PI - QAM16_ATAN13,  QAM16_AMP_MID},   // 341.57°
+};
+
+/**
+ * @brief 16-QAM 的第二组星座：相位搬移 + 幅度取负
+ *
+ * 规则（符号顺序与 qam16_constellation 完全一致）：
+ *   - 相位系数（t_ratio = θ/2π）大于 0.5 的，减去 0.5；
+ *   - 被搬移的符号，幅度取负（电流方向反过来）。
+ *
+ * 等价于：t_ratio > 0.5 的符号整体旋转 π，再用负幅度表示。
+ * 这样所有符号的 t_ratio 都落在 (0, 0.5] 内，可减少周期内等待时间。
+ */
+#define QAM16_AMP_180_BIAS 0.10f
+static const QAM16_Symbol_t qam16_constellation_alt[QAM16_SYMBOL_COUNT] = {
+    // 对角方向：内圈 + 外圈
+    {0.125f * QAM16_TWO_PI,  QAM16_AMP_INNER},   // 45°   0.125，不变
+    {0.125f * QAM16_TWO_PI,  QAM16_AMP_OUTER},   // 45°   外圈
+    {0.375f * QAM16_TWO_PI,  QAM16_AMP_INNER},   // 135°  0.375，不变
+    {0.375f * QAM16_TWO_PI,  QAM16_AMP_OUTER},   // 135°  外圈
+    {0.125f * QAM16_TWO_PI, -QAM16_AMP_INNER + QAM16_AMP_180_BIAS},   // 225°  0.625-0.5，幅度取负
+    {0.125f * QAM16_TWO_PI, -QAM16_AMP_OUTER + QAM16_AMP_180_BIAS},   // 225°  外圈
+    {0.375f * QAM16_TWO_PI, -QAM16_AMP_INNER + QAM16_AMP_180_BIAS},   // 315°  0.875-0.5，幅度取负
+    {0.375f * QAM16_TWO_PI, -QAM16_AMP_OUTER + QAM16_AMP_180_BIAS},   // 315°  外圈
+
+    // 中圈 r=√10：8 个非对角角度
+    {QAM16_ATAN13,             QAM16_AMP_MID},   //  18.43°  0.0512，不变
+    {QAM16_ATAN3,              QAM16_AMP_MID},   //  71.57°  0.1988，不变
+    {QAM16_PI - QAM16_ATAN3,   QAM16_AMP_MID},   // 108.43°  0.3012，不变
+    {QAM16_PI - QAM16_ATAN13,  QAM16_AMP_MID},   // 161.57°  0.4488，不变
+    {QAM16_ATAN13,            -QAM16_AMP_MID + QAM16_AMP_180_BIAS},   // 198.43°  0.5512-0.5，幅度取负
+    {QAM16_ATAN3,             -QAM16_AMP_MID + QAM16_AMP_180_BIAS},   // 251.57°  0.6988-0.5，幅度取负
+    {QAM16_PI - QAM16_ATAN3,  -QAM16_AMP_MID + QAM16_AMP_180_BIAS},   // 288.43°  0.8012-0.5，幅度取负
+    {QAM16_PI - QAM16_ATAN13, -QAM16_AMP_MID + QAM16_AMP_180_BIAS},   // 341.57°  0.9488-0.5，幅度取负
 };
 
 /**
@@ -810,15 +1038,21 @@ static const QAM16_Symbol_t qam16_constellation[QAM16_SYMBOL_COUNT] = {
  *   4000ms        0V     进入下一个符号
  *
  * 16 个符号一帧 = 16 × 2 × 2000ms = 64s。
+ *
+ * @param use_alt 0 = qam16_constellation（原表）
+ *                1 = qam16_constellation_alt（相位减 0.5、幅度取负）
  */
-void debug_coil_16qam_hold(void) {
+void debug_coil_16qam_hold(int use_alt) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
+
+  const QAM16_Symbol_t *constellation =
+      use_alt ? qam16_constellation_alt : qam16_constellation;
 
   // 由星座表生成每个符号的周期描述
   static QAM_Step_t qam16_steps[QAM16_SYMBOL_COUNT];
@@ -826,8 +1060,8 @@ void debug_coil_16qam_hold(void) {
 
   for (int i = 0; i < QAM16_SYMBOL_COUNT; i++) {
     // 相位(弧度) -> 周期内相对时间：2π 对应 1 个周期
-    qam16_steps[i].t_ratio   = qam16_constellation[i].phase_rad / QAM16_TWO_PI;
-    qam16_steps[i].amplitude = qam16_constellation[i].amplitude;
+    qam16_steps[i].t_ratio   = constellation[i].phase_rad / QAM16_TWO_PI;
+    qam16_steps[i].amplitude = constellation[i].amplitude;
 
     qam16_patterns[i].steps     = &qam16_steps[i];
     qam16_patterns[i].count     = 1;
@@ -850,15 +1084,21 @@ void debug_coil_16qam_hold(void) {
  * 相位到时间的映射：phase_rad / 2π × 周期长度
  *   例：周期 2000ms，相位 2π/12（30°）→ 166.7ms 处切换到目标幅度。
  *   相位 0 → 周期起点立即切换（该符号没有 0V 段）。
+ *
+ * @param use_alt 0 = qam16_constellation（原表）
+ *                1 = qam16_constellation_alt（相位减 0.5、幅度取负）
  */
-void debug_coil_16qam(void) {
+void debug_coil_16qam(int use_alt) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
+
+  const QAM16_Symbol_t *constellation =
+      use_alt ? qam16_constellation_alt : qam16_constellation;
 
   // 由星座表生成每个符号的周期描述
   static QAM_Step_t qam16_steps[QAM16_SYMBOL_COUNT];
@@ -866,8 +1106,8 @@ void debug_coil_16qam(void) {
 
   for (int i = 0; i < QAM16_SYMBOL_COUNT; i++) {
     // 相位(弧度) -> 周期内相对时间：2π 对应 1 个周期
-    qam16_steps[i].t_ratio   = qam16_constellation[i].phase_rad / QAM16_TWO_PI;
-    qam16_steps[i].amplitude = qam16_constellation[i].amplitude;
+    qam16_steps[i].t_ratio   = constellation[i].phase_rad / QAM16_TWO_PI;
+    qam16_steps[i].amplitude = constellation[i].amplitude;
 
     qam16_patterns[i].steps     = &qam16_steps[i];
     qam16_patterns[i].count     = 1;
@@ -882,13 +1122,110 @@ void debug_coil_16qam(void) {
 }
 
 /**
+ * @brief 演示：原星座 + 新星座交错发送（同一帧 32 个符号）
+ *
+ * 符号顺序：
+ *   std[0], alt[0], std[1], alt[1], ..., std[15], alt[15]
+ * 其中 std = qam16_constellation，alt = qam16_constellation_alt。
+ *
+ * 每个符号占 1 个发送周期 + 1 个保持周期（与 debug_coil_16qam_hold 一致）。
+ * 32 个符号一帧 = 32 × (1 + 1) × QAM16_PERIOD_MS。
+ */
+void debug_coil_16qam_both(void) {
+  PWM_t pwm;
+
+  drv8301_example1();
+  PWM_Single_AB_Example(&pwm);
+
+  setCurrentSense(&CurrentSense_ODrive_coil);
+  CurrentSense_Init(&CurrentSense);
+
+  static QAM_Step_t qam16_steps[2 * QAM16_SYMBOL_COUNT];
+  static QAM_PeriodPattern_t qam16_patterns[2 * QAM16_SYMBOL_COUNT];
+
+  for (int i = 0; i < QAM16_SYMBOL_COUNT; i++) {
+    // 每个位置依次放原星座、新星座的同一个符号
+    const QAM16_Symbol_t *pair[2] = {
+        &qam16_constellation[i],
+        &qam16_constellation_alt[i],
+    };
+
+    for (int j = 0; j < 2; j++) {
+      int k = 2 * i + j;
+
+      qam16_steps[k].t_ratio   = pair[j]->phase_rad / QAM16_TWO_PI;
+      qam16_steps[k].amplitude = pair[j]->amplitude;
+
+      qam16_patterns[k].steps     = &qam16_steps[k];
+      qam16_patterns[k].count     = 1;
+      qam16_patterns[k].period_ms = QAM16_PERIOD_MS;
+    }
+  }
+
+  QAM_HoldSequenceState_t state = {0};
+
+  while (1) {
+    QAM_AmplitudeSequenceHold(&pwm, qam16_patterns,
+                              2 * QAM16_SYMBOL_COUNT, 1, &state);
+  }
+}
+
+/**
+ * @brief 演示：16QAM 无 gap 版本，周期起点保持前一符号幅度
+ *
+ * 与 debug_coil_16qam_hold 的区别：
+ *   - 周期起点不再强制输出 0（不重置到 gap）；
+ *   - 到达本符号的相位时间点之前，保持上一个符号的幅度；
+ *   - 到达目标时间点后切换到本符号的目标幅度；
+ *   - 之后保持 hold_periods 个完整周期（与 16qam_hold 一致）。
+ *
+ * 相位信息仍然由"幅度跳变发生的时刻"承载，只是跳变前的电平
+ * 不再是 0，而是上一个符号的幅度。
+ *
+ * @param use_alt 0 = qam16_constellation（原表）
+ *                1 = qam16_constellation_alt（相位减 0.5、幅度取负）
+ */
+void debug_coil_16qam_continue(int use_alt) {
+  PWM_t pwm;
+
+  drv8301_example1();
+  PWM_Single_AB_Example(&pwm);
+
+  setCurrentSense(&CurrentSense_ODrive_coil);
+  CurrentSense_Init(&CurrentSense);
+
+  const QAM16_Symbol_t *constellation =
+      use_alt ? qam16_constellation_alt : qam16_constellation;
+
+  static QAM_Step_t qam16_steps[QAM16_SYMBOL_COUNT];
+  static QAM_PeriodPattern_t qam16_patterns[QAM16_SYMBOL_COUNT];
+
+  for (int i = 0; i < QAM16_SYMBOL_COUNT; i++) {
+    qam16_steps[i].t_ratio   = constellation[i].phase_rad / QAM16_TWO_PI;
+    qam16_steps[i].amplitude = constellation[i].amplitude;
+
+    qam16_patterns[i].steps     = &qam16_steps[i];
+    qam16_patterns[i].count     = 1;
+    qam16_patterns[i].period_ms = QAM16_PERIOD_MS;
+  }
+
+  QAM_ContinueState_t state = {0};
+
+  while (1) {
+    // hold_periods = 1：每个符号结束后多保持一个完整周期
+    QAM_AmplitudeSequenceContinue(&pwm, qam16_patterns, QAM16_SYMBOL_COUNT,
+                                  1, &state);
+  }
+}
+
+/**
  * @brief 演示：周期 10s，每周期内 0% / 20% / 60% 三个时间点切换幅度
  */
 void debug_coil_profile(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_Example(&pwm);
+  PWM_Single_AB_Example(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -904,6 +1241,81 @@ void debug_coil_profile(void) {
     QAM_AmplitudeProfile(&pwm, qam_steps,
                          (int)(sizeof(qam_steps) / sizeof(qam_steps[0])),
                          1000, &state);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 偏置扫描：找剩磁补偿点
+// ---------------------------------------------------------------------------
+// 扫描范围 / 步进 / 每步停留时间。
+// 范围建议先从 ±0.10 V 开始；停留时间必须是旋转周期的整数倍
+// （1 Hz 旋转 → 1000 ms 一个周期，默认 2000 ms = 2 个周期）。
+#define BIAS_SWEEP_MIN        (-0.20f)
+#define BIAS_SWEEP_MAX        ( 0.20f)
+#define BIAS_SWEEP_STEP       ( 0.02f)
+#define BIAS_SWEEP_DWELL_MS   2000
+#define BIAS_SWEEP_SETTLE_MS  1000
+
+/**
+ * @brief 演示：扫描直流偏置电压，供上位机观察接收端 1 Hz 幅度
+ *
+ * 不发送 QAM，只在 A/B 两端输出恒定电压 v；从 BIAS_SWEEP_MIN 按
+ * BIAS_SWEEP_STEP 扫到 BIAS_SWEEP_MAX，每步停留 BIAS_SWEEP_DWELL_MS，
+ * 然后回到起点循环。接收线圈旋转时，静止剩磁会被投影成 1 Hz 正弦，
+ * 其幅度正比于 |剩磁 + 偏置磁场|；上位机上幅度最小的一步对应的电压，
+ * 就是应填入 QAM16_BIAS_VOLTAGE 的值。
+ *
+ * 使用步骤：
+ *   1. 让接收线圈以 1 Hz 旋转；
+ *   2. 在 debug_main() 中取消注释 debug_coil_bias_sweep();
+ *   3. 采集整个扫描过程，按串口打印的步序/时刻分段；
+ *   4. 对每段做 1 Hz 拟合，取幅度最小那一步的电压，填回 QAM16_BIAS_VOLTAGE。
+ *
+ * 注意：
+ *   - 每步停留时间必须是旋转周期的整数倍，否则幅度估计会被截断；
+ *   - 电压由 PWM_SetVoltageAB 限幅在 ±PWM_VOLTAGE_LIMIT。
+ */
+void debug_coil_bias_sweep(void) {
+  PWM_t pwm;
+
+  drv8301_example1();
+  PWM_Single_AB_Example(&pwm);
+
+  setCurrentSense(&CurrentSense_ODrive_coil);
+  CurrentSense_Init(&CurrentSense);
+
+  int n_step = (int)((BIAS_SWEEP_MAX - BIAS_SWEEP_MIN) / BIAS_SWEEP_STEP + 0.5f) + 1;
+  if (n_step < 1) {
+    n_step = 1;
+  }
+
+  // newlib-nano 默认不支持 printf 的 %f，这里统一用 mV 整数打印
+  int min_mv  = (int)(BIAS_SWEEP_MIN * 1000.0f);
+  int max_mv  = (int)(BIAS_SWEEP_MAX * 1000.0f);
+  int step_mv = (int)(BIAS_SWEEP_STEP * 1000.0f);
+
+  printf("[BIAS_SWEEP] %+d ~ %+d mV, step %d mV, %d steps, dwell %d ms\n",
+         min_mv, max_mv, step_mv, n_step, BIAS_SWEEP_DWELL_MS);
+
+  // 先回 0 并留一段时间，方便上位机开始采集
+  PWM_SetVoltageAB(&pwm, 0.0f);
+  HAL_Delay(BIAS_SWEEP_SETTLE_MS);
+
+  uint32_t cycle = 0;
+  while (1) {
+    printf("[BIAS_SWEEP] ==== cycle %lu start (t=%lu ms) ====\n",
+           (unsigned long)cycle, (unsigned long)HAL_GetTick());
+
+    for (int i = 0; i < n_step; i++) {
+      float v = BIAS_SWEEP_MIN + BIAS_SWEEP_STEP * (float)i;
+      int v_mv = (int)(v * 1000.0f + (v >= 0.0f ? 0.5f : -0.5f));
+      printf("[BIAS_SWEEP] step %d/%d  V=%+d mV  t=%lu ms\n",
+             i + 1, n_step, v_mv, (unsigned long)HAL_GetTick());
+      PWM_SetVoltageAB(&pwm, v);
+      HAL_Delay(BIAS_SWEEP_DWELL_MS);
+    }
+
+    cycle++;
   }
 }
 
@@ -927,6 +1339,8 @@ void debug_main(void) {
   // QAM_main();
   //3. coil
   //debug_coil();
+  //3.0 coil A/B 两相全桥，正/负电压（正负电流）
+  //debug_coil_ab();
   //3.1 coil QAM 周期内多点切换
   //debug_coil_profile();
   //3.2 coil QAM 每周期起点置 0，到时间点再切换
@@ -934,11 +1348,17 @@ void debug_main(void) {
   //3.3 coil QAM 多周期序列（每个周期起点都为 0，周期内可多个时间点）
   //debug_coil_sequence();
   //3.4 coil 16QAM（12 相位 + 3 幅度，16 个符号）
-  //debug_coil_16qam();
+  //debug_coil_16qam(0);   // 参数 0 = 原星座，1 = 相位减 0.5 + 幅度取负
   //3.5 coil QAM 多周期序列，每个 pattern 结束后多保持一个周期
   //debug_coil_sequence_hold();
   //3.6 coil 16QAM，每个符号结束后多保持一个周期
-  debug_coil_16qam_hold();
+  debug_coil_16qam_hold(0);   // 0 = 原星座，1 = 相位减 0.5 + 幅度取负
+  //3.7 coil 16QAM，原星座 + 新星座交错发送（一帧 32 符号）
+  //debug_coil_16qam_both();
+  //3.8 coil 偏置电压扫描（找剩磁补偿点，上位机观察 1Hz 幅度）
+  //debug_coil_bias_sweep();
+  //3.9 coil 16QAM 无 gap 版本（保持前一符号幅度，到目标时间点再切换）
+  //debug_coil_16qam_continue(0);   // 0 = 原星座，1 = 相位减 0.5 + 幅度取负
   //4. coil PID
   //debug_coil_pid();
 

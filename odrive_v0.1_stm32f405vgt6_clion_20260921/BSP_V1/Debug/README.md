@@ -230,3 +230,30 @@ static const QAM16_Symbol_t qam16_constellation[16] = {
 
 16 个符号一帧 = 16 × 2 × 2000ms = 64s。改 `QAM16_PERIOD_MS` 或
 `QAM_AmplitudeSequenceHold` 的 `hold_periods` 参数即可调整。
+
+# A/B 两相双向电压（debug_coil_ab）
+
+线圈跨接 DRV8301 的 A、B 两相（A = TIM1_CH1/CH1N，B = TIM1_CH2/CH2N）。
+
+```c
+int PWM_Single_AB_Example(PWM_t* pwm);             // 启动 A/B 两相，初始 50%/50%
+int PWM_SetVoltageAB(PWM_t* pwm, float voltage);   // 带符号电压，正 = A 高 B 低
+```
+
+换算：
+
+```
+dutyA = 0.5 + V / (2·Vbus)
+dutyB = 0.5 - V / (2·Vbus)
+```
+
+- `V > 0`：A 相占空比更大 → A 高 B 低 → **正电流**
+- `V < 0`：B 相占空比更大 → 反向电流
+- `V` 限幅在 `±PWM_VOLTAGE_LIMIT`（当前 ±2V），占空比只在 0.4~0.6 之间
+
+注意：这里沿用 `PWM_SetVoltage` 的方向约定（CCR 越大相电压越高），
+**不要**套用 `FOCDriver_setPwm` / `coil_setPWM` 的 `(1-dc)*ARR` 反向约定。
+若实测方向相反，把 `dutyA/dutyB` 的 `+k/-k` 对调即可。
+
+`debug_coil_ab()` 依次输出 +1V / 0V / -1V / 0V 验证两个方向。
+后续 QAM 幅度表传带符号值、把调用点换成 `PWM_SetVoltageAB` 即可输出双向 QAM。

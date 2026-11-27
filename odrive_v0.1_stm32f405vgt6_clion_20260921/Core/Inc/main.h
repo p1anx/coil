@@ -66,10 +66,6 @@ void Error_Handler(void);
 #define SPI0_CS_GPIO_Port GPIOC
 #define EN_GATE_Pin GPIO_PIN_12
 #define EN_GATE_GPIO_Port GPIOB
-#define B_L_Pin GPIO_PIN_14
-#define B_L_GPIO_Port GPIOB
-#define B_H_Pin GPIO_PIN_9
-#define B_H_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 

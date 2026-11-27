@@ -100,8 +100,8 @@ def main():
     parser = argparse.ArgumentParser(description="按周期提取并对齐 Ib 波形")
     parser.add_argument("csv", nargs="?", default="period_2s_1Hz_16qam.csv")
     parser.add_argument("--column", default="Ib", help="要处理的列（默认 Ib）")
-    parser.add_argument("--fs", type=float, default=1000.0,
-                        help="采样率 Hz，仅用于时间轴（默认 1000）")
+    parser.add_argument("--fs", type=float, default=500.0,
+                        help="采样率 Hz，仅用于时间轴（默认 500）")
     parser.add_argument("--period-samples", type=int, default=0,
                         help="周期长度（采样点），0 = 自动检测")
     parser.add_argument("--window", type=int, default=0,
