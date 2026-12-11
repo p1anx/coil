@@ -53,8 +53,10 @@ TWO_PI = 2.0 * np.pi
 
 
 def main():
+    # data_file = "rotate_with_bias_dc.csv"
+    data_file = "5hz_rotate.csv"
     data_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "data", "rotate_with_bias_dc.csv")
+                             "data", data_file)
     ap = argparse.ArgumentParser(description="提取相位起点后 1s 波形")
     ap.add_argument("csv", nargs="?", default=data_path)
     ap.add_argument("--column", default="Ib")

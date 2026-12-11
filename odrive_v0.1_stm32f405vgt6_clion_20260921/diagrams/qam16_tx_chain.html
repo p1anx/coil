@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16-QAM 发射链路</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', 'Noto Sans SC', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif SC', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', 'Noto Sans SC', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">BSP_V1 Firmware · Diagram Design</p>
+    <h1>16-QAM 发射链路：从符号表到线圈磁场</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="qam16-tx-chain-title qam16-tx-chain-desc">
+        <title id="qam16-tx-chain-title">16-QAM 发射链路（BSP_V1 固件）</title>
+        <desc id="qam16-tx-chain-desc">固件 16-QAM 发射链路：QAM16 符号表驱动序列引擎，与偏置电压 QAM16_BIAS_VOLTAGE 一同汇入 PWM_SetVoltageAB，经 TIM1 A/B 全桥与 DRV8301 栅极驱动，在线圈与磁棒上产生约 1 Hz 的旋转磁场。</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ================= zones ================= -->
+        <!-- Zone 1 · Symbol layer -->
+        <rect x="64" y="96" width="560" height="252" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="76" y="100" width="164" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="158" y="110" fill="#5a6580" font-size="7" font-family="'Geist Mono','Noto Sans SC',monospace" text-anchor="middle" letter-spacing="0.14em">SYMBOL LAYER · 符号层</text>
+
+        <!-- Zone 2 · Power stage -->
+        <rect x="64" y="412" width="1152" height="180" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="76" y="416" width="180" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="166" y="426" fill="#5a6580" font-size="7" font-family="'Geist Mono','Noto Sans SC',monospace" text-anchor="middle" letter-spacing="0.14em">POWER STAGE · 功率层</text>
+
+        <!-- ================= arrows (before nodes) ================= -->
+        <!-- table -> engine -->
+        <line x1="288" y1="180" x2="336" y2="180" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- bias -> PWM_SetVoltageAB (vertical drop, same column) -->
+        <line x1="176" y1="316" x2="176" y2="460" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- engine -> PWM_SetVoltageAB (elbow) -->
+        <path d="M 424,212 V 372 Q 424,380 416,380 H 272 Q 264,380 264,388 V 460" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- PWM -> TIM1 -->
+        <line x1="352" y1="492" x2="400" y2="492" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- TIM1 -> DRV8301 -->
+        <line x1="640" y1="492" x2="688" y2="492" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- DRV8301 -> coil -->
+        <line x1="868" y1="492" x2="916" y2="492" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- ================= arrow labels (mask + text) ================= -->
+        <rect x="292" y="160" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="312" y="170" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.06em">PATTERN</text>
+
+        <rect x="316" y="360" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="344" y="370" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.06em">PWM WRITE</text>
+
+        <rect x="364" y="472" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="378" y="482" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.06em">CCR</text>
+
+        <rect x="650" y="472" width="28" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="664" y="482" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.06em">A/B</text>
+
+        <rect x="870" y="472" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="892" y="482" fill="#5a6580" font-size="8" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.06em">CURRENT</text>
+
+        <!-- ================= nodes ================= -->
+        <!-- QAM16 symbol table (backend) -->
+        <rect x="88" y="148" width="200" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="88" y="148" width="200" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="96" y="154" width="34" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="113" y="163" fill="rgba(45,49,66,0.80)" font-size="7" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.08em">TABLE</text>
+        <text x="188" y="183" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">QAM16 符号表</text>
+        <text x="188" y="199" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace" text-anchor="middle">qam16_constellation (16)</text>
+
+        <!-- QAM sequence engine (backend) -->
+        <rect x="336" y="148" width="264" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="336" y="148" width="264" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="344" y="154" width="42" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="365" y="163" fill="rgba(45,49,66,0.80)" font-size="7" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.08em">ENGINE</text>
+        <text x="468" y="183" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">QAM 序列引擎</text>
+        <text x="468" y="199" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace" text-anchor="middle">QAM_AmplitudeSequence(Hold/Continue)</text>
+
+        <!-- QAM16 bias voltage (focal) -->
+        <rect x="88" y="260" width="200" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="88" y="260" width="200" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="96" y="266" width="30" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.40)" stroke-width="0.8"/>
+        <text x="111" y="275" fill="rgba(191,69,32,0.80)" font-size="7" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.08em">BIAS</text>
+        <text x="188" y="291" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">QAM16_BIAS_VOLTAGE</text>
+        <text x="188" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono','Noto Sans SC',monospace" text-anchor="middle">−0.16 V · 抵消磁棒剩磁</text>
+
+        <!-- PWM_SetVoltageAB (backend) -->
+        <rect x="88" y="460" width="264" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="88" y="460" width="264" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="96" y="466" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="110" y="475" fill="rgba(45,49,66,0.80)" font-size="7" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.08em">PWM</text>
+        <text x="220" y="495" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">PWM_SetVoltageAB</text>
+        <text x="220" y="511" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace" text-anchor="middle">signed V · ±2 V clamp</text>
+
+        <!-- TIM1 A/B bridge (backend) -->
+        <rect x="400" y="460" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="400" y="460" width="240" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="408" y="466" width="34" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="425" y="475" fill="rgba(45,49,66,0.80)" font-size="7" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.08em">TIMER</text>
+        <text x="520" y="495" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">TIM1 A/B 全桥</text>
+        <text x="520" y="511" fill="#4f5d75" font-size="9" font-family="'Geist Mono',monospace" text-anchor="middle">10 kHz · dutyA = 0.5 + k</text>
+
+        <!-- DRV8301 gate driver (backend) -->
+        <rect x="688" y="460" width="180" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="688" y="460" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="696" y="466" width="30" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="711" y="475" fill="rgba(45,49,66,0.80)" font-size="7" font-family="'Geist Mono',monospace" text-anchor="middle" letter-spacing="0.08em">GATE</text>
+        <text x="778" y="495" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">DRV8301</text>
+        <text x="778" y="511" fill="#4f5d75" font-size="9" font-family="'Geist Mono','Noto Sans SC',monospace" text-anchor="middle">栅极驱动 · 双半桥</text>
+
+        <!-- coil + magnetic bar (external / physical) -->
+        <rect x="916" y="460" width="240" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="916" y="460" width="240" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="924" y="466" width="30" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+        <text x="939" y="475" fill="rgba(45,49,66,0.80)" font-size="7" font-family="'Geist Mono','Noto Sans SC',monospace" text-anchor="middle" letter-spacing="0.08em">LOAD</text>
+        <text x="1036" y="495" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist','Noto Sans SC',sans-serif" text-anchor="middle">线圈 + 磁棒</text>
+        <text x="1036" y="511" fill="#4f5d75" font-size="9" font-family="'Geist Mono','Noto Sans SC',monospace" text-anchor="middle">发射线圈 · ~1 Hz 旋转磁场</text>
+
+        <!-- ================= legend ================= -->
+        <line x1="30" y1="656" x2="1250" y2="656" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <text x="64" y="676" fill="#4f5d75" font-size="8" font-family="'Geist Mono',monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <line x1="200" y1="672" x2="236" y2="672" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="248" y="676" fill="#4f5d75" font-size="8" font-family="'Geist Mono','Noto Sans SC',monospace" letter-spacing="0.06em">写路径</text>
+
+        <rect x="380" y="664" width="24" height="14" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="414" y="676" fill="#4f5d75" font-size="8" font-family="'Geist Mono','Noto Sans SC',monospace" letter-spacing="0.06em">固件节点</text>
+
+        <rect x="560" y="664" width="24" height="14" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="594" y="676" fill="#4f5d75" font-size="8" font-family="'Geist Mono','Noto Sans SC',monospace" letter-spacing="0.06em">偏置（焦点）</text>
+
+        <rect x="800" y="664" width="24" height="14" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="834" y="676" fill="#4f5d75" font-size="8" font-family="'Geist Mono','Noto Sans SC',monospace" letter-spacing="0.06em">物理负载</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

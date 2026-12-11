@@ -4,6 +4,7 @@
 
 #include "currentSense.h"
 // #include "stm32_hal.h"
+#include "SEGGER_RTT.h"
 #include "adc.h"
 
 #include <stdio.h>
@@ -86,7 +87,7 @@ void CurrentSense_Get3RawCurrent(CurrentSense_t* pCurrentSense) {
 void CurrentSense_Get2Current(CurrentSense_t* pCurrentSense) {
   CurrentSense_Get2RawVoltage(pCurrentSense);
   //pCurrentSense->i_a = pCurrentSense->ia_phase * (pCurrentSense->v_a - pCurrentSense->offset_va) * pCurrentSense->i_scales;
-  pCurrentSense->i_a = pCurrentSense->ia_phase * (pCurrentSense->v_a - pCurrentSense->offset_vb) * pCurrentSense->i_scales;
+  pCurrentSense->i_a = pCurrentSense->ia_phase * (pCurrentSense->v_a - pCurrentSense->offset_va) * pCurrentSense->i_scales;
   pCurrentSense->i_b = pCurrentSense->ib_phase * (pCurrentSense->v_b - pCurrentSense->offset_vb) * pCurrentSense->i_scales;
 
 }
@@ -126,7 +127,11 @@ void CurrentSense_Calibrate2Voltage(CurrentSense_t* pCurrentSense) {
   if (sample_index == sample_num) {
     pCurrentSense->offset_va = va_sum / (float)sample_num;
     pCurrentSense->offset_vb = vb_sum / (float)sample_num;
-    printf("[INFO] Two Offsets: Va = %f v, Vb = %f v\n", pCurrentSense->offset_va, pCurrentSense->offset_vb);
+    //printf("[INFO] Two Offsets: Va = %f v, Vb = %f v\n", pCurrentSense->offset_va, pCurrentSense->offset_vb);
+    //SEGGER_RTT_printf(0,"[INFO] Two Offsets: Va = %d.%d v, Vb = %f v\n", (int)(pCurrentSense->offset_va), (int)(pCurrentSense->offset_va * 100), pCurrentSense->offset_vb);
+    char buffer[64];
+    sprintf(buffer, "[INFO] Two Offsets: Va = %f v, Vb = %f v\n", pCurrentSense->offset_va, pCurrentSense->offset_vb);
+    SEGGER_RTT_WriteString(0, buffer);
     pCurrentSense->isCalibrating = 0;
     return;
   }
@@ -173,12 +178,12 @@ void CurrentSense_ADC_Callback(ADC_HandleTypeDef *hadc) {
       CurrentSense_Calibrate(&CurrentSense);
     }
     else {
-      //if (!CurrentSense.isReady) {
-      if (1) {
+      if (!CurrentSense.isReady) {
+      //if (1) {
         // i++;
-        if (i++ >= 10000) {
-          i = 0;
-        }
+        //if (i++ >= 10000) {
+        //  i = 0;
+        //}
         CurrentSense_GetCurrent(&CurrentSense);
         // printf("%f,%f\n",CurrentSense.v_a,CurrentSense.v_b);
         CurrentSense.isReady = 1;

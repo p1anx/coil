@@ -79,8 +79,11 @@ def detect_start(seg, fs, guard_ms, thr, run, signed):
 
 
 def main():
+
+    # data_file = "rotate_with_bias_dc.csv"
+    data_file = "5hz_rotate.csv"
     data_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "data", "rotate_with_bias_dc.csv")
+                             "data", data_file)
 
     ap = argparse.ArgumentParser(description="阈值法相位起点检测")
     ap.add_argument("csv", nargs="?",
@@ -88,14 +91,14 @@ def main():
                     help="输入 CSV（默认 data/rotate_with_bias_dc.csv，已去直流）")
     ap.add_argument("--column", default="Ib")
     ap.add_argument("--fs", type=float, default=500.0)
-    ap.add_argument("--period-ms", type=float, default=2000.0)
-    ap.add_argument("--send-ms", type=float, default=1000.0,
+    ap.add_argument("--period-ms", type=float, default=2000.0/5)
+    ap.add_argument("--send-ms", type=float, default=1000.0/5,
                     help="相位 t_ratio 的基准（默认 1000 ms）")
     ap.add_argument("--phi0", type=int, default=0,
                     help="第一个周期起点（采样点，默认 0）")
     ap.add_argument("--thr", type=float, default=0.05,
                     help="过阈阈值（默认 0.05 V）")
-    ap.add_argument("--guard-ms", type=float, default=30.0,
+    ap.add_argument("--guard-ms", type=float, default=30.0/5,
                     help="周期起点后跳过的瞬态长度（默认 30 ms）")
     ap.add_argument("--run", type=int, default=1,
                     help="连续过阈点数（默认 1；加大可抑制孤立噪声）")

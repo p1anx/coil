@@ -1,0 +1,80 @@
+{
+  "CurrentSense/currentSense.c": {
+    "mtime": 1790211164.067,
+    "seen": 1795802308.3073633,
+    "ast_hash": "a49ae4a5d00bb821097d3d8bb166d071",
+    "semantic_hash": "a49ae4a5d00bb821097d3d8bb166d071"
+  },
+  "CurrentSense/currentSense.h": {
+    "mtime": 1789803643.4539127,
+    "seen": 1795802308.3073666,
+    "ast_hash": "b1fe2949e051f1874a44830beade7cc1",
+    "semantic_hash": "b1fe2949e051f1874a44830beade7cc1"
+  },
+  "Debug/debug.h": {
+    "mtime": 1789803643.4678795,
+    "seen": 1795802308.3073683,
+    "ast_hash": "7f3216e7ca090db299513e19cca8ab7d",
+    "semantic_hash": "7f3216e7ca090db299513e19cca8ab7d"
+  },
+  "Debug/debug_main.c": {
+    "mtime": 1795624942.802,
+    "seen": 1795802308.3073692,
+    "ast_hash": "5183153a00606555a178c6230aa7c219",
+    "semantic_hash": "5183153a00606555a178c6230aa7c219"
+  },
+  "PID/pid.c": {
+    "mtime": 1789803643.4694116,
+    "seen": 1795802308.30737,
+    "ast_hash": "7b312008e60374dda39ab6ad5eebd4f3",
+    "semantic_hash": "7b312008e60374dda39ab6ad5eebd4f3"
+  },
+  "PID/pid.h": {
+    "mtime": 1789803643.4695766,
+    "seen": 1795802308.3073704,
+    "ast_hash": "d00746d754fb1884103d2703ea517fd0",
+    "semantic_hash": "d00746d754fb1884103d2703ea517fd0"
+  },
+  "QAM/QAM.c": {
+    "mtime": 1789803643.4695766,
+    "seen": 1795802308.307371,
+    "ast_hash": "674c41d70b97553fef1261c93ac4c519",
+    "semantic_hash": "674c41d70b97553fef1261c93ac4c519"
+  },
+  "QAM/QAM.h": {
+    "mtime": 1789803643.4697242,
+    "seen": 1795802308.3073719,
+    "ast_hash": "36e9c8d5443e4c4d48cec242d9e6eab1",
+    "semantic_hash": "36e9c8d5443e4c4d48cec242d9e6eab1"
+  },
+  "STM32/adc/adc_sampling.c": {
+    "mtime": 1789803643.4697466,
+    "seen": 1795802308.307372,
+    "ast_hash": "45a1077b73819cc5df55397f4aced938",
+    "semantic_hash": "45a1077b73819cc5df55397f4aced938"
+  },
+  "STM32/adc/adc_sampling.h": {
+    "mtime": 1789803643.469776,
+    "seen": 1795802308.3073726,
+    "ast_hash": "e72fc7c8646be5d1f3deaa6b596a82e8",
+    "semantic_hash": "e72fc7c8646be5d1f3deaa6b596a82e8"
+  },
+  "STM32/pwm/pwm.c": {
+    "mtime": 1795416487.6837747,
+    "seen": 1795802308.307373,
+    "ast_hash": "f7d2b0dbcc475e7d49dd5247f5836e5b",
+    "semantic_hash": "f7d2b0dbcc475e7d49dd5247f5836e5b"
+  },
+  "STM32/pwm/pwm.h": {
+    "mtime": 1795421282.964,
+    "seen": 1795802308.3073738,
+    "ast_hash": "374d5d21ade097a711ac13aa4276d27d",
+    "semantic_hash": "374d5d21ade097a711ac13aa4276d27d"
+  },
+  "Debug/README.md": {
+    "mtime": 1795416521.114891,
+    "seen": 1795802308.3073742,
+    "ast_hash": "b6aae6748267f51ccdb5782afbc6182a",
+    "semantic_hash": "b6aae6748267f51ccdb5782afbc6182a"
+  }
+}

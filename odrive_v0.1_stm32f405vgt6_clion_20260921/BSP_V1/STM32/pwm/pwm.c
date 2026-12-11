@@ -86,7 +86,9 @@ int PWM_Single_Init(PWM_t* pwm) {
     __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, default_resolution);
 
     HAL_TIM_PWM_Start(pwm->htim, TIM_CHANNEL_4);
-    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_4, 1);
+    // 电流采样触发点 = 计数器峰顶(CNT=ARR)：低侧 shunt 只在下管导通时有电流，
+    // 峰顶两相低侧同时导通，续流窗中心 = 平均电流；谷底(CCR=1)是上管续流，shunt 读数为 0
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_4, pwm->htim->Instance->ARR - 1);
 
     if (pwm->htim->Instance == TIM1) {
         psc = TIM1->PSC;
@@ -144,11 +146,12 @@ int PWM_SetVoltage(PWM_t* pwm, float voltage) {
  * 与 PWM_Single_Example 相同的定时器设置，但额外启动 B 相；
  * 两相都先给 50% 占空比，保证上电瞬间线圈两端压差为 0。
  */
-int PWM_Single_AB_Example(PWM_t* pwm) {
+int PWM_Bridge_AB_Init(PWM_t* pwm) {
     pwm->htim = &htim1;
     pwm->resolution = 4096;
     pwm->frequency = 500 * 20;   // 10 kHz
     pwm->pwm_type = _6PWM;
+    pwm->pair = PWM_PAIR_AB;
     PWM_Single_Init(pwm);
 
     // PWM_Single_Init 只启动了 A 相，这里补启动 B 相
@@ -159,6 +162,32 @@ int PWM_Single_AB_Example(PWM_t* pwm) {
     int arr = pwm->htim->Instance->ARR;
     __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, (uint32_t)(arr / 2));
     __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)(arr / 2));
+    return 0;
+}
+
+/**
+ * @brief B/C 两相全桥初始化（换接线用）
+ *
+ * 线圈接在 B-C 相之间：启动 CH2/CH2N + CH3/CH3N，初始各 50%（V_BC = 0）。
+ * A 相沿用 PWM_Single_Init 的已知态（CCR = ARR）。
+ * pair = PWM_PAIR_BC，PWM_SetBridgeVoltage 内部据此把电压写到 CH2/CH3。
+ */
+int PWM_Bridge_BC_Init(PWM_t* pwm) {
+    pwm->htim = &htim1;
+    pwm->resolution = 4096;
+    pwm->frequency = 500 * 20;   // 10 kHz
+    pwm->pwm_type = _6PWM;
+    pwm->pair = PWM_PAIR_BC;
+    PWM_Single_Init(pwm);
+
+    HAL_TIM_PWM_Start(pwm->htim, TIM_CHANNEL_2);
+    HAL_TIMEx_PWMN_Start(pwm->htim, TIM_CHANNEL_2);
+    HAL_TIM_PWM_Start(pwm->htim, TIM_CHANNEL_3);
+    HAL_TIMEx_PWMN_Start(pwm->htim, TIM_CHANNEL_3);
+
+    int arr = pwm->htim->Instance->ARR;
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)(arr / 2));
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_3, (uint32_t)(arr / 2));
     return 0;
 }
 
@@ -177,26 +206,32 @@ int PWM_Single_AB_Example(PWM_t* pwm) {
  * 注意：这里沿用 PWM_SetVoltage 的方向约定（CCR 越大，上管导通越久，
  * 相电压越高），不要套用 FOCDriver_setPwm 的 (1-dc)*ARR 反向约定。
  */
-int PWM_SetVoltageAB(PWM_t* pwm, float voltage) {
+int PWM_SetBridgeVoltage(PWM_t* pwm, float voltage) {
     float source_voltage = PWM_SOURCE_VOLTAGE;
 
     voltage = _constrain(voltage, -PWM_VOLTAGE_LIMIT, PWM_VOLTAGE_LIMIT);
 
     // 半幅占空比偏移，范围 [-0.1, 0.1]
     float k = voltage / (2.0f * source_voltage);
-    float duty_a = _constrain(0.5f + k, 0.0f, 1.0f);
-    float duty_b = _constrain(0.5f - k, 0.0f, 1.0f);
+    float duty_pos = _constrain(0.5f + k, 0.0f, 1.0f); // 正压侧：AB=A, BC=B
+    float duty_neg = _constrain(0.5f - k, 0.0f, 1.0f); // 负压侧：AB=B, BC=C
 
     int arr = pwm->htim->Instance->ARR;
-    int ccr_a = (int)(duty_a * (float)(arr + 1));
-    int ccr_b = (int)(duty_b * (float)(arr + 1));
-    if (ccr_a > arr) ccr_a = arr;
-    if (ccr_a < 0)   ccr_a = 0;
-    if (ccr_b > arr) ccr_b = arr;
-    if (ccr_b < 0)   ccr_b = 0;
+    int ccr_pos = (int)(duty_pos * (float)(arr + 1));
+    int ccr_neg = (int)(duty_neg * (float)(arr + 1));
+    if (ccr_pos > arr) ccr_pos = arr;
+    if (ccr_pos < 0)   ccr_pos = 0;
+    if (ccr_neg > arr) ccr_neg = arr;
+    if (ccr_neg < 0)   ccr_neg = 0;
 
-    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, (uint32_t)ccr_a);
-    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)ccr_b);
+    if (pwm->pair == PWM_PAIR_BC) {
+        __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)ccr_pos);
+        __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_3, (uint32_t)ccr_neg);
+    }
+    else {
+        __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_1, (uint32_t)ccr_pos);
+        __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_2, (uint32_t)ccr_neg);
+    }
     return 0;
 }
 int PWM6_StartInit(PWM_t* pwm) {
@@ -310,7 +345,8 @@ int PWM_Init(PWM_t* pwm) {
 // #endif
 
     HAL_TIM_PWM_Start(pwm->htim, TIM_CHANNEL_4);
-    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_4, 1);
+    // 同上：触发点移到峰顶，低侧 shunt 才有电流
+    __HAL_TIM_SET_COMPARE(pwm->htim, TIM_CHANNEL_4, pwm->htim->Instance->ARR - 1);
 
     if (pwm->htim->Instance == TIM1) {
         psc = TIM1->PSC;

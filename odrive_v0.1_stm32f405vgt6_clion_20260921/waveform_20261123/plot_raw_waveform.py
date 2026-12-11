@@ -103,13 +103,15 @@ def plot_raw_waveform(csv_path, column="Ib", start=None, end=None,
 
 
 def main():
-    data_path = "data/16qam_with_rotate_180_both.csv"
+    # data_path = "data/16qam_with_rotate_180_both.csv"
     # data_path = "data/16qam_with_rotate.csv"
     # data_path = "delivery_verify/data/16qam_with_rotate_180.csv"
     # data_path = ""
     # data_path = "data_20261125/rotate_with_bias.csv"
 
     # data_path = "data_20261125/rotate_with_180_bias.csv"
+
+    data_path = "main_threshold/data/5hz_rotate.csv"
     parser = argparse.ArgumentParser(description="绘制单列原始波形（横轴为采样点）")
     parser.add_argument("csv", nargs="?",
                         default= data_path,

@@ -50,7 +50,7 @@ void ADC_Example(void) {
   // adc.hadc = &hadc1;
   const int resolution = 4096;
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_4);
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_4, 1);
+  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_4, __HAL_TIM_GET_AUTORELOAD(&htim1) - 1); // 峰顶触发：低侧 shunt 有效
   ADC_Injected_Init(&adc, &hadc1, resolution);
   while (1) {
     // ADC_Injected_Get2Voltage(&adc);

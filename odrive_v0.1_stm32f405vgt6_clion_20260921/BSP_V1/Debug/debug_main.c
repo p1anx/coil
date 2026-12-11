@@ -11,6 +11,7 @@
 #include "config.h"
 #include "configODrive.h"
 #include "currentSense.h"
+#include "currentPID.h"
 #include "debug.h"
 #include "foc.h"
 #include "mt6835.h"
@@ -18,6 +19,8 @@
 #include "sensor.h"
 #include "tim.h"
 #include <stdio.h>
+#include "SEGGER_RTT.h"
+
 
 extern Motor_t motor;
 float g_t;
@@ -205,8 +208,8 @@ CurrentSense_t CurrentSense_ODrive_coil = {
   .r_sample = 0.001f,
   .tim_channel = TIM_CHANNEL_4,
   .adc_type = ADCType_2ADC,
-  .ia_phase = 1, // ia_phase is rank1's current
-  .ib_phase = 1, // ib_phase is rank2's current
+  .ia_phase = -1, // ia_phase is rank1's current
+  .ib_phase = -1, // ib_phase is rank2's current
   .phase = CurrentSensePhase_BC,
   .adc.hadc = &hadc1,
   .htim = &htim1,
@@ -230,7 +233,7 @@ void current_pid(PIDController_t *pid, PWM_t *pwm, float ref_I) {
     if (U_coil < 0) {
       U_coil  = - U_coil;
     }
-    PWM_SetVoltageAB(pwm, U_coil);
+    PWM_SetBridgeVoltage(pwm, U_coil);
 
 
   }
@@ -250,16 +253,16 @@ void debug_coil_pid(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
   PID_init(&pid_coil);
-  //PWM_SetVoltageAB(&pwm, 1.f);
-  //PWM_SetVoltageAB(&pwm, 0.5f);
+  //PWM_SetBridgeVoltage(&pwm, 1.f);
+  //PWM_SetBridgeVoltage(&pwm, 0.5f);
   //HAL_Delay(5000);
-  //PWM_SetVoltageAB(&pwm, 1.0f);
+  //PWM_SetBridgeVoltage(&pwm, 1.0f);
   int flag_v = 0;
   int counter = 0;
   int flag_switch = 0;
@@ -288,6 +291,49 @@ void debug_coil_pid(void) {
 
 
 }
+
+/**
+ * @brief coil 电流 PID 测试（新模块 CurrentPID/currentPID.c）
+ *
+ * 方波参考电流：COIL_PID_I_HIGH / COIL_PID_I_LOW 每 1 s 切换，
+ * CurrentPID_setCurrent 在循环中反复调用做闭环；每 200 ms 通过串口打印
+ * 参考电流 / 实测电流 / 施加电压，观察跟踪情况。
+ * 若发现电压增大电流反而减小（接线极性反），在 init 后加
+ * CurrentPID_setSign(&cpid, -1)。
+ */
+#define COIL_PID_I_HIGH  (1.0f)
+#define COIL_PID_I_LOW   (-0.5f)
+
+CurrentPID_t cpid;
+void debug_coil_current_pid(void) {
+  PWM_t pwm;
+
+  drv8301_example1();
+  PWM_Bridge_BC_Init(&pwm);
+  setCurrentSense(&CurrentSense_ODrive_coil);
+  CurrentSense_Init(&CurrentSense);
+
+  CurrentPID_init(&cpid, &pwm, &CurrentSense, &CurrentSense.i_b,
+                  4.f, 40.f, 0.0f, PWM_VOLTAGE_LIMIT);
+
+  uint32_t t_switch = HAL_GetTick();
+  uint32_t t_print = HAL_GetTick();
+  int high = 0;
+  while (1) {
+    float I_ref = high ? COIL_PID_I_HIGH : COIL_PID_I_LOW;
+    float u = CurrentPID_setCurrent(&cpid, I_ref);
+
+    uint32_t now = HAL_GetTick();
+    if (now - t_switch > 100) {
+      t_switch = now;
+      high = !high;
+    }
+    //if (now - t_print > 200) {
+    //  t_print = now;
+    //  printf("ref=%.3fA i=%.3fA u=%.3fV\r\n", I_ref, CurrentSense.i_a, u);
+    //}
+  }
+}
 /**
  * @brief 在固定周期内循环切换 QAM 幅度
  *
@@ -306,7 +352,7 @@ static void QAM_AmplitudeCycle(PWM_t *pwm, const float *levels, int count, uint3
 
   if (now - last_tick >= period_ms) {
     last_tick = now;
-    PWM_SetVoltageAB(pwm, levels[index]);
+    PWM_SetBridgeVoltage(pwm, levels[index]);
     index++;
     if (index >= count) {
       index = 0;
@@ -318,7 +364,7 @@ void debug_coil(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -342,22 +388,24 @@ void debug_coil_ab(void) {
   PWM_t pwm;
 
   drv8301_example1();            // DRV8301，增益 40
-  PWM_Single_AB_Example(&pwm);   // 启动 A/B 两相（CH1/CH1N + CH2/CH2N）
+  //PWM_Bridge_AB_Init(&pwm);   // 启动 A/B 两相（CH1/CH1N + CH2/CH2N）
+  PWM_Bridge_BC_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
 
   while (1) {
-    //PWM_SetVoltageAB(&pwm, 0.0f);   // A 高 B 低：正电流
-    //HAL_Delay(1000);
-
-    //PWM_SetVoltageAB(&pwm, 0.0f);    // 归零，观察电流衰减
-    //HAL_Delay(200);
-
-    PWM_SetVoltageAB(&pwm, -0.15f);   // B 高 A 低：负电流
+    PWM_SetBridgeVoltage(&pwm, 1.0f);   // A 高 B 低：正电流
+    //SEGGER_RTT_WriteString(0, "hello rtt\n");
     HAL_Delay(1000);
 
-    //PWM_SetVoltageAB(&pwm, 0.0f);
+    //PWM_SetBridgeVoltage(&pwm, 0.0f);    // 归零，观察电流衰减
+    //HAL_Delay(200);
+
+    PWM_SetBridgeVoltage(&pwm, -1.f);   // B 高 A 低：负电流
+    HAL_Delay(1000);
+
+    //PWM_SetBridgeVoltage(&pwm, 0.0f);
     //HAL_Delay(200);
   }
 }
@@ -433,7 +481,7 @@ static void QAM_AmplitudeProfile(PWM_t *pwm, const QAM_Step_t *steps, int count,
   // 只在跨过时间点时才写 PWM，避免每毫秒重复设置
   if (index != state->index) {
     state->index = index;
-    PWM_SetVoltageAB(pwm, steps[index].amplitude);
+    PWM_SetBridgeVoltage(pwm, steps[index].amplitude);
   }
 }
 
@@ -486,7 +534,7 @@ static void QAM_AmplitudeGatedProfile(PWM_t *pwm, const QAM_Step_t *steps, int c
   // 跨过时间点或新周期开始时才写 PWM
   if (index != state->index) {
     state->index = index;
-    PWM_SetVoltageAB(pwm, index < 0 ? 0.0f : steps[index].amplitude);
+    PWM_SetBridgeVoltage(pwm, index < 0 ? 0.0f : steps[index].amplitude);
   }
 }
 
@@ -497,7 +545,7 @@ void debug_coil_gated(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -540,7 +588,8 @@ typedef struct {
 // 加到 16-QAM 序列引擎输出的每个电压上（gap 的 0 和各档幅度都加）。
 // 正值 = 正向线圈电流；标定：命令 0V 时扫这个值，使接收端 gap 段 1Hz 幅度最小，再填回来。
 // 0 = 不加偏置。
-#define QAM16_BIAS_VOLTAGE  -0.16f
+//#define QAM16_BIAS_VOLTAGE  -0.16f
+#define QAM16_BIAS_VOLTAGE  0.0f
 
 /**
  * @brief 多个周期依次循环，每个周期起点幅度为 0，周期内按各自的时间点表切换
@@ -575,7 +624,7 @@ static void QAM_AmplitudeSequence(PWM_t *pwm, const QAM_PeriodPattern_t *pattern
     state->phase_ms = 0;
     state->pattern_index = 0;
     state->step_index = -2;   // 哨兵：保证首次调用写一次 PWM
-    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE); // 周期起点强制 0（加偏置）
+    PWM_SetBridgeVoltage(pwm, QAM16_BIAS_VOLTAGE); // 周期起点强制 0（加偏置）
   }
 
   state->phase_ms += now - state->last_tick;
@@ -590,13 +639,13 @@ static void QAM_AmplitudeSequence(PWM_t *pwm, const QAM_PeriodPattern_t *pattern
       state->pattern_index = 0;
     }
     state->step_index = -1;
-    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);   // 新周期起点：幅度归 0（加偏置）
+    PWM_SetBridgeVoltage(pwm, QAM16_BIAS_VOLTAGE);   // 新周期起点：幅度归 0（加偏置）
     duration = patterns[state->pattern_index].period_ms;
   }
 
   // 防御：周期长度非法（0）时保持 0 输出，避免死循环
   if (duration == 0) {
-    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);
+    PWM_SetBridgeVoltage(pwm, QAM16_BIAS_VOLTAGE);
     return;
   }
 
@@ -614,7 +663,7 @@ static void QAM_AmplitudeSequence(PWM_t *pwm, const QAM_PeriodPattern_t *pattern
 
   if (index != state->step_index) {
     state->step_index = index;
-    PWM_SetVoltageAB(pwm, (index < 0 ? 0.0f : pattern->steps[index].amplitude) + QAM16_BIAS_VOLTAGE);
+    PWM_SetBridgeVoltage(pwm, (index < 0 ? 0.0f : pattern->steps[index].amplitude) + QAM16_BIAS_VOLTAGE);
   }
 }
 
@@ -669,7 +718,7 @@ static void QAM_AmplitudeSequenceHold(PWM_t *pwm, const QAM_PeriodPattern_t *pat
     state->pattern_index = 0;
     state->sub_period = 0;
     state->step_index = -2;   // 哨兵：保证首次调用写一次 PWM
-    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE); // pattern 起点强制 0（加偏置）
+    PWM_SetBridgeVoltage(pwm, QAM16_BIAS_VOLTAGE); // pattern 起点强制 0（加偏置）
   }
 
   state->phase_ms += now - state->last_tick;
@@ -692,14 +741,14 @@ static void QAM_AmplitudeSequenceHold(PWM_t *pwm, const QAM_PeriodPattern_t *pat
         state->pattern_index = 0;
       }
       state->step_index = -1;
-      PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);
+      PWM_SetBridgeVoltage(pwm, QAM16_BIAS_VOLTAGE);
     }
     duration = patterns[state->pattern_index].period_ms;
   }
 
   // 防御：周期长度非法（0）时保持 0 输出，避免死循环
   if (duration == 0) {
-    PWM_SetVoltageAB(pwm, QAM16_BIAS_VOLTAGE);
+    PWM_SetBridgeVoltage(pwm, QAM16_BIAS_VOLTAGE);
     return;
   }
 
@@ -722,7 +771,7 @@ static void QAM_AmplitudeSequenceHold(PWM_t *pwm, const QAM_PeriodPattern_t *pat
 
   if (index != state->step_index) {
     state->step_index = index;
-    PWM_SetVoltageAB(pwm, (index < 0 ? 0.0f : pattern->steps[index].amplitude) + QAM16_BIAS_VOLTAGE);
+    PWM_SetBridgeVoltage(pwm, (index < 0 ? 0.0f : pattern->steps[index].amplitude) + QAM16_BIAS_VOLTAGE);
   }
 }
 
@@ -801,7 +850,7 @@ static void QAM_AmplitudeSequenceContinue(PWM_t *pwm,
     state->step_index = -1;
     // 初始幅度 = 最后一个 pattern 结束时的幅度，使首尾连续
     float v0 = QAM_PatternLastAmplitude(&patterns[pattern_count - 1]);
-    PWM_SetVoltageAB(pwm, v0 + QAM16_BIAS_VOLTAGE);
+    PWM_SetBridgeVoltage(pwm, v0 + QAM16_BIAS_VOLTAGE);
   }
 
   state->phase_ms += now - state->last_tick;
@@ -854,7 +903,7 @@ static void QAM_AmplitudeSequenceContinue(PWM_t *pwm,
     state->step_index = index;
     if (index >= 0) {
       // 到达目标时间点：切换到目标幅度
-      PWM_SetVoltageAB(pwm, pattern->steps[index].amplitude + QAM16_BIAS_VOLTAGE);
+      PWM_SetBridgeVoltage(pwm, pattern->steps[index].amplitude + QAM16_BIAS_VOLTAGE);
     }
     // index == -1：还没到本周期任何时间点，保持上一符号幅度，不写 PWM
   }
@@ -870,7 +919,7 @@ void debug_coil_sequence_hold(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -904,7 +953,7 @@ void debug_coil_sequence(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1046,7 +1095,7 @@ void debug_coil_16qam_hold(int use_alt) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_BC_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1092,7 +1141,7 @@ void debug_coil_16qam(int use_alt) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1135,7 +1184,7 @@ void debug_coil_16qam_both(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1189,7 +1238,7 @@ void debug_coil_16qam_continue(int use_alt) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1225,7 +1274,7 @@ void debug_coil_profile(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1273,13 +1322,13 @@ void debug_coil_profile(void) {
  *
  * 注意：
  *   - 每步停留时间必须是旋转周期的整数倍，否则幅度估计会被截断；
- *   - 电压由 PWM_SetVoltageAB 限幅在 ±PWM_VOLTAGE_LIMIT。
+ *   - 电压由 PWM_SetBridgeVoltage 限幅在 ±PWM_VOLTAGE_LIMIT。
  */
 void debug_coil_bias_sweep(void) {
   PWM_t pwm;
 
   drv8301_example1();
-  PWM_Single_AB_Example(&pwm);
+  PWM_Bridge_AB_Init(&pwm);
 
   setCurrentSense(&CurrentSense_ODrive_coil);
   CurrentSense_Init(&CurrentSense);
@@ -1298,7 +1347,7 @@ void debug_coil_bias_sweep(void) {
          min_mv, max_mv, step_mv, n_step, BIAS_SWEEP_DWELL_MS);
 
   // 先回 0 并留一段时间，方便上位机开始采集
-  PWM_SetVoltageAB(&pwm, 0.0f);
+  PWM_SetBridgeVoltage(&pwm, 0.0f);
   HAL_Delay(BIAS_SWEEP_SETTLE_MS);
 
   uint32_t cycle = 0;
@@ -1311,7 +1360,7 @@ void debug_coil_bias_sweep(void) {
       int v_mv = (int)(v * 1000.0f + (v >= 0.0f ? 0.5f : -0.5f));
       printf("[BIAS_SWEEP] step %d/%d  V=%+d mV  t=%lu ms\n",
              i + 1, n_step, v_mv, (unsigned long)HAL_GetTick());
-      PWM_SetVoltageAB(&pwm, v);
+      PWM_SetBridgeVoltage(&pwm, v);
       HAL_Delay(BIAS_SWEEP_DWELL_MS);
     }
 
@@ -1319,6 +1368,11 @@ void debug_coil_bias_sweep(void) {
   }
 }
 
+extern void debug_current(void);
+extern void debug_coil_16qam_hold_current(int use_alt); // Debug/debug_current.c 电流版 16-QAM
+extern void debug_coil_16qam_both_current(void);        // Debug/debug_current.c 电流版 16-QAM 32符号帧
+extern void debug_coil_16qam_hold_current_bias(int use_alt); // 电流版 16-QAM + 偏置旋转预热 5s
+extern void debug_coil_64qam_hold_current(void);             // 电流版 64-QAM（8×8 标准星座）
 
 void debug_main(void) {
   // 0. test
@@ -1341,6 +1395,7 @@ void debug_main(void) {
   //debug_coil();
   //3.0 coil A/B 两相全桥，正/负电压（正负电流）
   //debug_coil_ab();
+
   //3.1 coil QAM 周期内多点切换
   //debug_coil_profile();
   //3.2 coil QAM 每周期起点置 0，到时间点再切换
@@ -1351,8 +1406,12 @@ void debug_main(void) {
   //debug_coil_16qam(0);   // 参数 0 = 原星座，1 = 相位减 0.5 + 幅度取负
   //3.5 coil QAM 多周期序列，每个 pattern 结束后多保持一个周期
   //debug_coil_sequence_hold();
+  //
+  //********************************************************
   //3.6 coil 16QAM，每个符号结束后多保持一个周期
-  debug_coil_16qam_hold(0);   // 0 = 原星座，1 = 相位减 0.5 + 幅度取负
+  //debug_coil_16qam_hold(0);   // 0 = 原星座，1 = 相位减 0.5 + 幅度取负
+  //********************************************************
+  //
   //3.7 coil 16QAM，原星座 + 新星座交错发送（一帧 32 符号）
   //debug_coil_16qam_both();
   //3.8 coil 偏置电压扫描（找剩磁补偿点，上位机观察 1Hz 幅度）
@@ -1361,5 +1420,18 @@ void debug_main(void) {
   //debug_coil_16qam_continue(0);   // 0 = 原星座，1 = 相位减 0.5 + 幅度取负
   //4. coil PID
   //debug_coil_pid();
+  //4.1 coil 电流 PID（新模块 CurrentPID，方波参考电流 + 串口打印）
+  //debug_coil_current_pid();
+
+  //debug_current();
+
+  //4.3 coil 16QAM 电流版（闭环电流跟踪幅度档，时序与 3.6 相同）
+  //debug_coil_16qam_hold_current(1);   // 0 = 原星座，1 = 相位减 0.5 + 幅度取负（负电流）
+  //4.4 coil 16QAM 电流版 32 符号帧（原表 + alt 表交错，时序与 3.7 相同）
+  //debug_coil_16qam_both_current();
+  //4.5 coil 16QAM 电流版 + 偏置预热（先闭环维持偏置电流旋转 5s，再进星座图）
+  debug_coil_16qam_hold_current_bias(1);   // 0 = 原星座，1 = alt
+  //4.6 coil 64QAM 电流版（8×8 标准方形星座，64 个符号）
+  //debug_coil_64qam_hold_current();
 
 }

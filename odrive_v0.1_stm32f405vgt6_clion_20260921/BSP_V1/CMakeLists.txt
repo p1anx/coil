@@ -13,6 +13,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/Config/configSTM32.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Config/config.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Debug/debug_main.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/Debug/debug_current.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Sensor/MT6835/mt6835.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Sensor/AS5600/as5600.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Sensor/sensor.c
@@ -21,11 +22,14 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/Driver/FOCDriver.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Motor/Motor.c
         ${CMAKE_CURRENT_SOURCE_DIR}/PID/pid.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/CurrentPID/currentPID.c
         ${CMAKE_CURRENT_SOURCE_DIR}/LowpassFilter/LowpassFilter.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Monitor/monitor.c
         ${CMAKE_CURRENT_SOURCE_DIR}/Config/configODrive.c
         ${CMAKE_CURRENT_SOURCE_DIR}/DRV830X/DRV830X.c
         ${CMAKE_CURRENT_SOURCE_DIR}/QAM/QAM.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/SEGGER_RTT/RTT/SEGGER_RTT.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/SEGGER_RTT/RTT/SEGGER_RTT_printf.c
 )
 
 # Add include paths
@@ -47,10 +51,13 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/Driver
         ${CMAKE_CURRENT_SOURCE_DIR}/Motor
         ${CMAKE_CURRENT_SOURCE_DIR}/PID
+        ${CMAKE_CURRENT_SOURCE_DIR}/CurrentPID
         ${CMAKE_CURRENT_SOURCE_DIR}/LowpassFilter
         ${CMAKE_CURRENT_SOURCE_DIR}/Monitor
         ${CMAKE_CURRENT_SOURCE_DIR}/DRV830X
         ${CMAKE_CURRENT_SOURCE_DIR}/QAM
+        ${CMAKE_CURRENT_SOURCE_DIR}/SEGGER_RTT/RTT
+        ${CMAKE_CURRENT_SOURCE_DIR}/SEGGER_RTT/Config
 #      ${CMAKE_CURRENT_SOURCE_DIR}/Config
 )
 

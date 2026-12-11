@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430" font-family="Noto Sans CJK SC, Noto Sans CJK JP, Source Han Sans SC, sans-serif">
+<rect width="940" height="430" fill="#ffffff"/>
+<text x="76" y="42" font-size="19" fill="#1f2937">两个旋钮决定 PWM 是否真的更费电</text>
+<text x="86" y="76" font-size="13" fill="#1f2937">A. 载频纹波比（f_sw=20 kHz）</text>
+<line x1="86" y1="350.0" x2="426" y2="350.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="78" y="354.0" font-size="11" fill="#9ca3af" text-anchor="end">0</text>
+<line x1="86" y1="287.5" x2="426" y2="287.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="78" y="291.5" font-size="11" fill="#9ca3af" text-anchor="end">5</text>
+<line x1="86" y1="225.0" x2="426" y2="225.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="78" y="229.0" font-size="11" fill="#9ca3af" text-anchor="end">10</text>
+<line x1="86" y1="162.5" x2="426" y2="162.5" stroke="#e5e7eb" stroke-width="1"/>
+<text x="78" y="166.5" font-size="11" fill="#9ca3af" text-anchor="end">15</text>
+<line x1="86" y1="100.0" x2="426" y2="100.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="78" y="104.0" font-size="11" fill="#9ca3af" text-anchor="end">20</text>
+<line x1="86.0" y1="100" x2="86.0" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="86.0" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">0</text>
+<line x1="161.6" y1="100" x2="161.6" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="161.6" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">20</text>
+<line x1="237.1" y1="100" x2="237.1" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="237.1" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">40</text>
+<line x1="312.7" y1="100" x2="312.7" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="312.7" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">60</text>
+<line x1="388.2" y1="100" x2="388.2" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="388.2" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">80</text>
+<text x="34" y="225" font-size="12" fill="#6b7280" text-anchor="middle" transform="rotate(-90 34 225)">铜损增量 (%)</text>
+<text x="256" y="392" font-size="12" fill="#6b7280" text-anchor="middle">纹波峰峰值 / 基波峰值 (%)</text>
+<polyline points="104.9,349.2 123.8,347.0 161.6,337.9 199.3,322.8 274.9,274.5 388.2,156.6" fill="none" stroke="#f97316" stroke-width="2.4" opacity="1.0" stroke-linejoin="round"/>
+<circle cx="104.9" cy="349.2" r="3.5" fill="#fff" stroke="#f97316" stroke-width="1.8"/>
+<circle cx="123.8" cy="347.0" r="3.5" fill="#fff" stroke="#f97316" stroke-width="1.8"/>
+<circle cx="161.6" cy="337.9" r="3.5" fill="#fff" stroke="#f97316" stroke-width="1.8"/>
+<circle cx="199.3" cy="322.8" r="3.5" fill="#fff" stroke="#f97316" stroke-width="1.8"/>
+<circle cx="274.9" cy="274.5" r="3.5" fill="#fff" stroke="#f97316" stroke-width="1.8"/>
+<circle cx="388.2" cy="156.6" r="3.5" fill="#fff" stroke="#f97316" stroke-width="1.8"/>
+<text x="161.6" y="328.9" font-size="11" fill="#f97316" text-anchor="middle">+1.0%</text>
+<text x="388.2" y="147.6" font-size="11" fill="#f97316" text-anchor="middle">+15.5%</text>
+<text x="560" y="76" font-size="13" fill="#1f2937">B. 线圈电感（方波 100 Hz 驱动）</text>
+<line x1="560" y1="350.0" x2="900" y2="350.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="552" y="354.0" font-size="11" fill="#9ca3af" text-anchor="end">0</text>
+<line x1="560" y1="300.0" x2="900" y2="300.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="552" y="304.0" font-size="11" fill="#9ca3af" text-anchor="end">5</text>
+<line x1="560" y1="250.0" x2="900" y2="250.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="552" y="254.0" font-size="11" fill="#9ca3af" text-anchor="end">10</text>
+<line x1="560" y1="200.0" x2="900" y2="200.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="552" y="204.0" font-size="11" fill="#9ca3af" text-anchor="end">15</text>
+<line x1="560" y1="150.0" x2="900" y2="150.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="552" y="154.0" font-size="11" fill="#9ca3af" text-anchor="end">20</text>
+<line x1="560" y1="100.0" x2="900" y2="100.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="552" y="104.0" font-size="11" fill="#9ca3af" text-anchor="end">25</text>
+<line x1="560.0" y1="100" x2="560.0" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="560.0" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">0.05</text>
+<line x1="604.5" y1="100" x2="604.5" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="604.5" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">0.1</text>
+<line x1="675.0" y1="100" x2="675.0" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="675.0" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">0.3</text>
+<line x1="752.2" y1="100" x2="752.2" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="752.2" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">1</text>
+<line x1="822.7" y1="100" x2="822.7" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="822.7" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">3</text>
+<line x1="900.0" y1="100" x2="900.0" y2="350" stroke="#f5f6f8" stroke-width="1"/>
+<text x="900.0" y="368" font-size="11" fill="#9ca3af" text-anchor="middle">10</text>
+<text x="508" y="225" font-size="12" fill="#6b7280" text-anchor="middle" transform="rotate(-90 508 225)">铜损增量 (%)</text>
+<text x="730" y="392" font-size="12" fill="#6b7280" text-anchor="middle">电感 L (mH，对数)</text>
+<polyline points="560.0,132.5 604.5,140.4 675.0,176.4 707.8,207.1 752.2,259.8 796.7,304.9 822.7,319.9 855.5,329.4 900.0,333.8" fill="none" stroke="#10b981" stroke-width="2.4" opacity="1.0" stroke-linejoin="round"/>
+<circle cx="560.0" cy="132.5" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="604.5" cy="140.4" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="675.0" cy="176.4" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="707.8" cy="207.1" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="752.2" cy="259.8" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="796.7" cy="304.9" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="822.7" cy="319.9" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="855.5" cy="329.4" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<circle cx="900.0" cy="333.8" r="3.5" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+<text x="560.0" y="123.5" font-size="11" fill="#10b981" text-anchor="middle">+21.7%</text>
+<text x="822.7" y="310.9" font-size="11" fill="#10b981" text-anchor="middle">+3.0%</text>
+<text x="900.0" y="324.8" font-size="11" fill="#10b981" text-anchor="middle">+1.6%</text>
+<text x="86" y="416" font-size="11" fill="#9ca3af">左图：纹波越大，高频 R_ac 放大越明显；右图：电感越大，谐波电流被压得越狠</text>
+</svg>
