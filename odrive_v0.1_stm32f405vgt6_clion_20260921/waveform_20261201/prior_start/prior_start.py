@@ -36,10 +36,19 @@ from find_edges_block import block_step                                   # noqa
 # ---------------------------------------------------------------------------
 # data_file = "5hz_rotate_flag.csv"
 # data_file =  "qam_i_rotate.csv"
-data_file = "5hz_rotate_flag_180.csv"
-CSV_FILE = os.path.join(ROOT, "main_threshold", "data", data_file)
-COLUMN = "Ib"
-FS = 500.0
+
+data_file = "tmag5273_20261215_153118.csv"
+# columm = "Ib"
+# columm = "field_mT"
+
+CSV_FILE = os.path.join(ROOT, "prior_start", "data", data_file)
+COLUMN = "field_mT"
+FS = 15000.0
+
+# data_file = "5hz_rotate_flag_180.csv"
+# CSV_FILE = os.path.join(ROOT, "main_threshold", "data", data_file)
+# COLUMN = "Ib"
+# FS = 500.0
 
 # 载波频率（唯一要改的旋钮）：发送窗 = 1 个载波周期，符号周期 = 2 个
 FREQ_HZ = 5.0

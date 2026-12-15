@@ -115,11 +115,14 @@ def main():
     data_path = "main_threshold/data/5hz_rotate_flag.csv"
     data_path = "main_threshold/data/qam_i_rotate.csv"
     data_path = "main_threshold/data/5hz_rotate_flag_180.csv"
+    data_path = "prior_start/data/tmag5273_20261215_153118.csv"
+    columm = "Ib"
+    columm = "field_mT"
     parser = argparse.ArgumentParser(description="绘制单列原始波形（横轴为采样点）")
     parser.add_argument("csv", nargs="?",
                         default= data_path,
                         help="CSV 文件路径（默认 period_2s_1Hz_16qam.csv）")
-    parser.add_argument("--column", default="Ib", help="要绘制的列（默认 Ib）")
+    parser.add_argument("--column", default=columm, help="要绘制的列（默认 Ib）")
     parser.add_argument("--start", type=int, default=None, help="起始采样点")
     parser.add_argument("--end", type=int, default=None, help="结束采样点")
     parser.add_argument("--mean", action="store_true", help="叠加均值虚线")
